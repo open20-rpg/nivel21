@@ -1,1 +1,3 @@
-n21ext.zip
+node_modules/
+extension/dist/
+*.zip

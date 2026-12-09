@@ -4,29 +4,34 @@
 
 **Más herramientas para tus partidas en Nivel20**, para el DM y para los jugadores.
 
-<a href="https://chromewebstore.google.com/detail/jadlpdmjlfghndcehdhjhgndfmigbdoe"><img src="https://img.shields.io/badge/Chrome-Instalar-A70909?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=1b1b1d" alt="Instalar en Chrome" /></a> <a href="https://addons.mozilla.org/firefox/addon/nivel21/"><img src="https://img.shields.io/badge/Firefox-Instalar-A70909?style=for-the-badge&logo=firefoxbrowser&logoColor=white&labelColor=1b1b1d" alt="Instalar en Firefox" /></a> <a href="https://open20.app/dc"><img src="https://img.shields.io/badge/Discord-%C3%9Anete-34343c?style=for-the-badge&logo=discord&logoColor=white&labelColor=1b1b1d" alt="Únete al Discord" /></a> <a href="https://www.patreon.com/open20rpg"><img src="https://img.shields.io/badge/Patreon-Apoyar-34343c?style=for-the-badge&logo=patreon&logoColor=white&labelColor=1b1b1d" alt="Apoyar en Patreon" /></a>
+<a href="https://chromewebstore.google.com/detail/jadlpdmjlfghndcehdhjhgndfmigbdoe"><img src="https://img.shields.io/badge/Chrome-Instalar-A70909?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=1b1b1d" alt="Instalar en Chrome" /></a> <a href="https://addons.mozilla.org/firefox/addon/nivel21/"><img src="https://img.shields.io/badge/Firefox-Instalar-A70909?style=for-the-badge&logo=firefoxbrowser&logoColor=white&labelColor=1b1b1d" alt="Instalar en Firefox" /></a> <a href="https://open20.app/dc"><img src="https://img.shields.io/badge/Discord-%C3%9Anete-34343c?style=for-the-badge&logo=discord&logoColor=white&labelColor=1b1b1d" alt="Únete al Discord" /></a> <a href="https://www.patreon.com/open20rpg"><img src="https://img.shields.io/badge/Patreon-Apoyar-34343c?style=for-the-badge&logo=patreon&logoColor=white&labelColor=1b1b1d" alt="Apoyar en Patreon" /></a> <a href="https://ko-fi.com/androettop"><img src="https://img.shields.io/badge/Ko--fi-Apoyar-34343c?style=for-the-badge&logo=kofi&logoColor=white&labelColor=1b1b1d" alt="Apoyar en Ko-fi" /></a>
 
 </div>
 
 Nivel21 es una extensión gratuita para el navegador que suma herramientas a tu
-mesa de Nivel20: orden de turnos, vida y estados en los tokens, barra de acciones
-con conjuros e inventario, efectos y clima sobre el mapa, mediciones y mucho más.
+mesa de Nivel20.
 
-Mira todo lo que hace, con un tráiler para el DM y otro para jugadores, en
-**[open20.app/nivel21](https://open20.app/nivel21)**.
+Mira todo lo que hace en **[open20.app/nivel21](https://open20.app/nivel21)**.
+
+## Características
+
+- **Conjuros en la barra de acciones**: tus conjuros en la barra, con sus
+  tiradas (ataque, daño, curación) calculadas para cada nivel. Agrúpalos por
+  conjuro, por nivel o en una pestaña por nivel, y anuncia en el chat los que
+  no tienen tirada.
 
 ## Instalación
 
 - **Chrome, Edge, Brave y Opera**: [Chrome Web Store](https://chromewebstore.google.com/detail/jadlpdmjlfghndcehdhjhgndfmigbdoe)
 - **Firefox**: [Complementos de Firefox](https://addons.mozilla.org/firefox/addon/nivel21/)
 
-La primera vez que entras a una mesa, unas preguntas rápidas la dejan a tu gusto.
-Después eliges qué funciones usar desde **Nivel21 › Configuración**.
+Eliges qué funciones usar desde el menú de la mesa: **Nivel21 › Configuración**.
 
 ## Comunidad
 
 Novedades, ideas y reportes de errores en [Discord](https://open20.app/dc).
-Si Nivel21 te sirve, puedes apoyar el proyecto en [Patreon](https://www.patreon.com/open20rpg).
+Si Nivel21 te sirve, puedes apoyar el proyecto en
+[Patreon](https://www.patreon.com/open20rpg) o en [Ko-fi](https://ko-fi.com/androettop).
 
 Nivel21 es parte de [Open20](https://open20.app), una suite de herramientas para
 juegos de rol.
@@ -38,4 +43,4 @@ afiliado a Nivel20. Algunas funciones dependen del funcionamiento interno de
 Nivel20 y pueden dejar de funcionar con sus actualizaciones.
 [Política de privacidad](https://open20.app/nivel21/privacy).
 
-¿Quieres colaborar con código? Los pull requests son bienvenidos.
+¿Quieres colaborar con código? Mira [`docs/development.md`](docs/development.md).

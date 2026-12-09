@@ -1,0 +1,7 @@
+open-sans-latin-wght.woff2 — Open Sans (variable weight, latin subset).
+Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/opensans).
+Licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
+
+montserrat-latin-wght.woff2 — Montserrat (variable weight, latin subset).
+Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat).
+Licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).

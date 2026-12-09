@@ -25,9 +25,7 @@ const PUBLISHED_VERSION = {
   },
 
   async firefox() {
-    const response = await fetch(
-      `https://addons.mozilla.org/api/v5/addons/addon/${FIREFOX_ADDON_SLUG}/`,
-    );
+    const response = await fetch(`https://addons.mozilla.org/api/v5/addons/addon/${FIREFOX_ADDON_SLUG}/`);
     if (!response.ok) throw new Error(`Firefox: ${response.status}`);
     return (await response.json()).current_version.version;
   },
@@ -53,8 +51,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const [store, published] of Object.entries(PUBLISHED_VERSION)) {
     try {
       const serving = await published();
-      status[store] =
-        Boolean(serving) && compareVersions(serving, version) >= 0;
+      status[store] = Boolean(serving) && compareVersions(serving, version) >= 0;
       console.error(`${store}: serving ${serving}`);
     } catch (error) {
       console.error(error.message);

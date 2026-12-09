@@ -1,0 +1,26 @@
+{
+  "name": "nivel21",
+  "version": "1.7.10",
+  "private": true,
+  "description": "Nivel21: plugins y mejoras para tu mesa virtual. Parte de la suite Open20.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --watch",
+    "check": "tsc --noEmit && prettier --check .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "zip": "npm run build && cd extension && zip -qr ../nivel21.zip . -x '*.map' 'reload.*'",
+    "commitlint": "commitlint --edit",
+    "reload": "node scripts/reload.mjs"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@types/chrome": "^0.3.7",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.9.10",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.12"
+  }
+}

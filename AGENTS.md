@@ -1,65 +1,28 @@
 # Nivel21
 
-Extensión de navegador (Chrome y Firefox, Manifest V3) que suma herramientas a
-las mesas de [Nivel20](https://nivel20.com). Es parte de **Open20**, la suite de
-herramientas para juegos de rol. JavaScript sin build: lo que está en `src/`,
-`popup/`, `icons/` y `manifest.json` es lo que se empaqueta (`prepare_zip.sh`).
+Browser extension (MV3, TypeScript + esbuild) that adds tools to [Nivel20](https://nivel20.com) tables. Part of [Open20](https://open20.app).
 
-## Ramas: nunca trabajes en `main`
+**Golden rule: keep it simple.** No layers on top of layers. Dead code is deleted.
 
-**Cada push a `main` publica una versión** (ver más abajo): sube la extensión
-a la Chrome Web Store y a Firefox Add-ons y la anuncia en Discord. Por eso:
+## Architecture: adapter → SDK → features
 
-- Todo cambio se hace en una rama propia con nombre según lo que hace
-  (`feat/barra-de-mana`, `fix/orden-de-turnos`, …), nunca en `main`.
-- No mergees ni pushees a `main` sin que te lo pidan explícitamente. Quien
-  mantiene el proyecto decide cuándo entra cada rama.
-- Commits a nombre de quien los hace (el `user.name` y `user.email`
-  configurados en git), sin trailers ni líneas de atribución
-  (`Co-Authored-By` u otros).
+- `src/adapters/nivel20/` — the only code that knows Nivel20. Implements `VttAdapter` (`src/sdk/adapter.ts`), one file per area. Methods not done yet are `notYet("area.method")` and throw `NotImplementedError`.
+  - Use Nivel20's extensions API whenever it can do the job. Every method declares how it's implemented (`src/sdk/implementation.ts`): `api(uses, fn)`, `page(uses, fn)` (DOM, globals), `patch(uses, fn)` (wraps a Nivel20 function), `local(fn)` or `notYet(name)`, with what of Nivel20 it uses. The debug panel's _Adapter_ tab lists it (and copies a report of what the extensions API could cover); the contract test fails if a method doesn't declare it.
+- `src/sdk/` — generic. Builds each feature's `api` (`api.ts`): isolates callbacks, prefixes ids, undoes everything when the feature stops.
+- `src/features/` — `defineFeature({ id, settings, start(api) })`, listed in `src/features/index.ts`. They only use `api`.
 
-## Commits
+The adapter never gives a feature what the user can't see.
 
-Todo commit sigue [Conventional Commits](https://www.conventionalcommits.org):
-`feat:`, `fix:`, `perf:`, `refactor:`, `docs:`, `test:`, `build:`, `ci:`,
-`chore:`, `style:`, `revert:`; `!` o un footer `BREAKING CHANGE:` para cambios
-que rompen. El tipo decide si hay versión y el asunto **es** la línea de las
-notas de la versión, así que:
+## Commands
 
-- `feat:` → **Nuevo**, `perf:` → **Mejora**, `fix:` → **Corrección**. Son los
-  únicos tipos que aparecen en las notas y generan versión (patch; un
-  breaking change, minor).
-- El asunto se escribe en español, para quien usa la extensión, describiendo
-  el resultado y no la implementación:
-  `fix: los rasgos vuelven a abrir su página en el panel`, no
-  `fix: corregir selector en trait-panel.js`.
-- Cambios que no ve quien usa la extensión (workflows, scripts, docs, código
-  interno) van con `ci:`, `chore:`, `docs:`, `refactor:`… aunque arreglen
-  algo: un `fix:` en un workflow aparecería como corrección en la extensión.
-- Un commit por cambio visible: cada `feat`/`fix`/`perf` es una línea de las
-  notas.
+- `npm run build` / `npm run dev`
+- `npm run reload` — reloads the extension and the Nivel20 tabs in the browser with CDP on :9333 (never restart the browser)
+- `npm run check` — tsc + Prettier
+- `npm test` — Vitest (includes the adapter contract test)
 
-## Release
+Debug panel (Nivel21 menu › Debug, Ctrl+Shift+D or `O20.debug()`): every call feature → SDK → adapter → VTT and the events back, call counters, Nivel20's integrity checks and the features' state. Nothing is logged to the console.
 
-Lo hacen las acciones compartidas de
-[open20-release](https://github.com/open20-rpg/open20-release) (las mismas
-reglas y notas que el resto de Open20), en cada push a `main`, con
-`.github/workflows/release.yml`:
+## Git
 
-1. Lee los commits desde el último tag y, si alguno lo ve quien usa la
-   extensión, publica una versión: la escribe en `manifest.json` y en el pie
-   del popup (`scripts/bump_version.mjs`), commitea
-   `chore(release): vX.Y.Z [skip ci]`, crea el tag `vX.Y.Z` y la GitHub
-   Release con las notas.
-2. El bot de Open20 la anuncia en Discord, avisando que está en camino a las
-   tiendas.
-3. Arma el zip, lo adjunta a la release (el anuncio suma `github_ready`) y lo
-   sube a las dos tiendas.
-4. Cuando cada tienda la publica (puede tardar días), un vigilante externo
-   lanza `store-status.yml` con el tag (también se puede lanzar a mano), que
-   reacciona con el emoji de la tienda (`scripts/store_status.mjs`) y, cuando
-   están las dos, quita del anuncio la línea de "en camino".
-
-**No cambies la versión a mano, no crees tags ni releases a mano.** Para
-repetir el paso 3 de una versión existente (por ejemplo, si falló una
-tienda), se ejecuta el workflow `Release` a mano con su tag.
+- Never work on `main`: every push to `main` publishes a version (`.github/workflows/release.yml`, with the shared [open20-release](https://github.com/open20-rpg/open20-release) actions): tag and GitHub Release, the Discord announcement, the zip uploaded to the Chrome Web Store and Firefox Add-ons. When each store publishes it, an external watcher runs `store-status.yml`, which reacts on Discord with the store's emoji. Never change the version, tags or releases by hand.
+- [Conventional Commits](https://www.conventionalcommits.org): `feat`, `fix`, `perf` release; the rest don't. User-facing subjects in Spanish.

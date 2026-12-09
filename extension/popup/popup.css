@@ -1,0 +1,159 @@
+/* The extension's popup: the Open20 look (dark chrome, crimson accent). */
+@font-face {
+  font-family: Montserrat;
+  src: url("fonts/montserrat-latin-wght.woff2") format("woff2");
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: "Open Sans";
+  src: url("fonts/open-sans-latin-wght.woff2") format("woff2");
+  font-weight: 300 800;
+}
+
+:root {
+  --font: "Open Sans", "Segoe UI", system-ui, sans-serif;
+  --heading: Montserrat, var(--font);
+  --chrome: #0b0b0c;
+  --bg: #141416;
+  --fg: #e7e7ea;
+  --muted: #9a9aa1;
+  --border: #34343c;
+  --accent: #a70909;
+  --accent-hover: #c10e0e;
+  --brand-fg: #ece6dd;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  width: 360px;
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 13px/1.5 var(--font);
+  text-align: center;
+}
+a {
+  color: inherit;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 64px;
+  background: var(--chrome);
+  border-bottom: 3px solid var(--accent);
+}
+.logo {
+  width: 40px;
+  height: 40px;
+}
+.brand {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+  text-align: left;
+}
+.name {
+  font: 700 22px var(--heading);
+  color: var(--brand-fg);
+}
+.name b {
+  color: var(--accent);
+  font-weight: 800;
+}
+.suite {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+main {
+  padding: 18px 20px 4px;
+}
+h1 {
+  margin: 0;
+  font: 700 17px/1.3 var(--heading);
+  color: #fff;
+}
+main p {
+  margin: 0;
+  color: var(--muted);
+}
+main p b {
+  color: var(--fg);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 16px;
+  border-radius: 6px;
+  color: #fff;
+  font: 700 13px var(--heading);
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+.button svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.button.primary {
+  background: var(--accent);
+}
+.button.primary:hover {
+  background: var(--accent-hover);
+}
+.button.discord {
+  background: #5865f2;
+}
+.button.discord:hover {
+  background: #4752c4;
+}
+.button.patreon {
+  background: #1b1b1d;
+  border: 1px solid var(--border);
+}
+.button.patreon:hover {
+  border-color: var(--muted);
+}
+
+footer {
+  margin-top: 16px;
+  padding: 10px 20px 12px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--muted);
+}
+footer p {
+  margin: 0;
+}
+footer p + p {
+  margin-top: 4px;
+}
+/* Ko-fi's own look (its cream button with its cup), as wide as the rest. */
+.button.kofi {
+  background: #f4efe7;
+  color: #202020;
+}
+.button.kofi:hover {
+  background: #fffaf2;
+}
+.button.kofi img {
+  display: block;
+  height: 18px;
+}

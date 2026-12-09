@@ -1,0 +1,28 @@
+/* Nivel20's colors for the SDK's roots (after the kit, src/sdk/kit.css). */
+:root {
+  --o20-font: "Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --o20-font-heading: Montserrat, Georgia, "Times New Roman", serif;
+  /* Like Nivel20's toolbar bars (.hud-shortcuts-bar): dark, slightly see-through. */
+  --o20-bg: rgba(34, 34, 34, 0.92);
+  --o20-surface: rgba(127, 127, 127, 0.12);
+  --o20-surface-2: rgba(127, 127, 127, 0.2);
+  --o20-fg: #eeeeee;
+  --o20-muted: #9a9a9a;
+  --o20-border: #444444;
+  --o20-accent: #a3271f;
+  --o20-accent-fg: #ffffff;
+  --o20-danger: #e74c3c;
+  --o20-success: #2ecc71;
+  --o20-warning: #f39c12;
+  --o20-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+:root[data-theme="light"] {
+  --o20-bg: #ffffff;
+  --o20-border: rgba(127, 127, 127, 0.45);
+  --o20-fg: #55595c;
+  --o20-muted: #8a8d90;
+  --o20-danger: #c0392b;
+  --o20-success: #27ae60;
+  --o20-warning: #d68910;
+  --o20-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}

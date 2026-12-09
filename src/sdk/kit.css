@@ -1,0 +1,530 @@
+/*
+ * Open20 UI kit inside the SDK's Shadow DOM roots (panels, docks, forms,
+ * dialogs, the configuration): only --o20-* variables. The VTT's theme
+ * (adapter.ui.themeCss(), scoped to :host by theme.ts) gives them their
+ * values for data-theme="dark|light" and may retouch components; these
+ * defaults are the Open20 look, for a VTT without a theme.
+ */
+/* Nothing of the page's own styles is inherited (custom properties aside). */
+:host {
+  all: initial;
+}
+:host {
+  --o20-font: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --o20-font-heading: var(--o20-font);
+  --o20-bg: #212126;
+  --o20-surface: #141416;
+  --o20-surface-2: #2a2a31;
+  --o20-fg: #e7e7ea;
+  --o20-muted: #8a8a90;
+  --o20-border: #34343c;
+  --o20-accent: #a70909;
+  --o20-accent-fg: #ffffff;
+  --o20-danger: #ff7f6a;
+  --o20-success: #5fbf77;
+  --o20-warning: #e0b44e;
+  --o20-radius: 8px;
+  --o20-radius-sm: 6px;
+  --o20-gap: 8px;
+  --o20-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  /* The VTT's action bar: dark in both themes. */
+  --o20-bar-bg: rgba(20, 20, 22, 0.96);
+  --o20-bar-fg: #e7e7ea;
+  --o20-bar-muted: #a1a1a8;
+  --o20-bar-border: #3a3a40;
+  --o20-bar-control: #2a2a31;
+  --o20-bar-control-border: #4a4a52;
+  --o20-bar-tile: #141416;
+  color-scheme: dark;
+}
+:host([data-theme="light"]) {
+  --o20-bg: #ffffff;
+  --o20-surface: #f4f4f5;
+  --o20-surface-2: #e8e8eb;
+  --o20-fg: #232327;
+  --o20-muted: #6b6b72;
+  --o20-border: #d4d4d8;
+  --o20-danger: #c0392b;
+  --o20-success: #2e8b4e;
+  --o20-warning: #b7791f;
+  --o20-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* The root is the page: it fills its slot (a panel's body, a dock, a form). */
+:host {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--o20-gap);
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  color: var(--o20-fg);
+  font: 14px/1.45 var(--o20-font);
+  text-align: left;
+}
+:host(.o20-padded) {
+  padding: 12px;
+}
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-family: var(--o20-font-heading);
+  font-weight: 600;
+  line-height: 1.2;
+}
+a {
+  color: var(--o20-accent);
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+p {
+  margin: 0;
+}
+
+/* Layout */
+.o20-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--o20-gap);
+  min-width: 0;
+}
+.o20-row {
+  display: flex;
+  align-items: center;
+  gap: var(--o20-gap);
+  min-width: 0;
+}
+.o20-row > .o20-grow,
+.o20-stack > .o20-grow {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.o20-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--o20-gap);
+}
+.o20-section-title {
+  margin: 4px 0 0;
+  color: var(--o20-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.o20-footer {
+  position: sticky;
+  bottom: 0;
+  margin: auto 0 0;
+  padding: 8px 12px;
+  display: flex;
+  gap: var(--o20-gap);
+  background: var(--o20-bg);
+  border-top: 1px solid var(--o20-border);
+}
+.o20-footer > .o20-btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Text */
+.o20-muted {
+  color: var(--o20-muted);
+}
+.o20-small {
+  font-size: 12px;
+}
+.o20-label {
+  color: var(--o20-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Buttons */
+.o20-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--o20-border);
+  border-radius: var(--o20-radius-sm);
+  background: var(--o20-surface);
+  color: var(--o20-fg);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+.o20-btn:hover:not(:disabled) {
+  background: var(--o20-surface-2);
+}
+.o20-btn:focus-visible {
+  outline: 2px solid var(--o20-accent);
+  outline-offset: 1px;
+}
+.o20-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.o20-btn.primary,
+.o20-btn.active {
+  background: var(--o20-accent);
+  border-color: var(--o20-accent);
+  color: var(--o20-accent-fg);
+}
+.o20-btn.primary:hover:not(:disabled),
+.o20-btn.active:hover:not(:disabled) {
+  filter: brightness(1.12);
+  background: var(--o20-accent);
+}
+.o20-btn.danger {
+  color: var(--o20-danger);
+}
+.o20-btn.ghost {
+  background: transparent;
+  border-color: transparent;
+}
+.o20-btn.ghost:hover:not(:disabled) {
+  background: var(--o20-surface-2);
+}
+.o20-btn.icon {
+  width: 32px;
+  padding: 0;
+}
+.o20-btn.sm {
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.o20-btn.sm.icon {
+  width: 26px;
+  padding: 0;
+}
+.o20-btn.block {
+  display: flex;
+  width: 100%;
+}
+
+/* Fields */
+.o20-input,
+.o20-select,
+.o20-textarea {
+  display: block;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--o20-border);
+  border-radius: var(--o20-radius-sm);
+  background: var(--o20-surface);
+  color: var(--o20-fg);
+  outline: none;
+}
+.o20-textarea {
+  height: auto;
+  min-height: 80px;
+  padding: 8px 10px;
+  resize: vertical;
+  line-height: 1.45;
+}
+.o20-select {
+  cursor: pointer;
+}
+/* The open list is the browser's, opaque: the translucent surface would leave it white with light text. */
+.o20-select option {
+  background: #2a2a2e;
+  color: #eeeeee;
+}
+:host([data-theme="light"]) .o20-select option {
+  background: #ffffff;
+  color: #232327;
+}
+.o20-input:focus,
+.o20-select:focus,
+.o20-textarea:focus {
+  border-color: var(--o20-accent);
+  box-shadow: 0 0 0 1px var(--o20-accent);
+}
+.o20-input::placeholder,
+.o20-textarea::placeholder {
+  color: var(--o20-muted);
+}
+.o20-range {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--o20-accent);
+  cursor: pointer;
+}
+.o20-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.o20-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--o20-accent);
+  cursor: pointer;
+}
+.o20-swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid var(--o20-border);
+  border-radius: 50%;
+  background: var(--c, transparent);
+  cursor: pointer;
+}
+.o20-swatch.active,
+.o20-swatch:hover {
+  border-color: var(--o20-fg);
+}
+
+/* Tabs */
+.o20-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--o20-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.o20-tab {
+  flex: none;
+  padding: 6px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--o20-muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+.o20-tab:hover {
+  color: var(--o20-fg);
+}
+.o20-tab.active {
+  color: var(--o20-fg);
+  border-bottom-color: var(--o20-accent);
+}
+
+/* Small labels */
+.o20-chip,
+.o20-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: var(--o20-radius-sm);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.o20-chip {
+  background: var(--o20-surface);
+  border: 1px solid var(--o20-border);
+  color: var(--o20-muted);
+}
+.o20-badge {
+  background: var(--o20-accent);
+  color: var(--o20-accent-fg);
+}
+
+/* Boxes and lists */
+.o20-card {
+  padding: 10px 12px;
+  border: 1px solid var(--o20-border);
+  border-radius: var(--o20-radius);
+  background: var(--o20-surface);
+}
+.o20-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.o20-list-item {
+  display: flex;
+  align-items: center;
+  gap: var(--o20-gap);
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--o20-radius-sm);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.o20-list-item:hover {
+  background: var(--o20-surface-2);
+}
+.o20-list-item.active {
+  background: var(--o20-surface-2);
+  box-shadow: inset 2px 0 0 var(--o20-accent);
+}
+
+/* Menus and tooltips */
+.o20-menu {
+  min-width: 160px;
+  padding: 4px;
+  border: 1px solid var(--o20-border);
+  border-radius: var(--o20-radius);
+  background: var(--o20-bg);
+  box-shadow: var(--o20-shadow);
+}
+.o20-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--o20-radius-sm);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.o20-menu-item:hover {
+  background: var(--o20-surface-2);
+}
+.o20-menu-item.danger {
+  color: var(--o20-danger);
+}
+.o20-menu-sep {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--o20-border);
+}
+.o20-tooltip {
+  max-width: 280px;
+  padding: 6px 8px;
+  border-radius: var(--o20-radius-sm);
+  background: var(--o20-fg);
+  color: var(--o20-bg);
+  font-size: 12px;
+  box-shadow: var(--o20-shadow);
+  pointer-events: none;
+}
+
+/* Action-bar-like tiles: the picture as background-image. */
+.o20-tile {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--o20-border);
+  border-radius: var(--o20-radius-sm);
+  background: var(--o20-surface) center / cover no-repeat;
+  color: var(--o20-fg);
+  cursor: pointer;
+  overflow: hidden;
+}
+.o20-tile:hover {
+  border-color: var(--o20-fg);
+}
+.o20-tile.active {
+  border-color: var(--o20-accent);
+  box-shadow: 0 0 0 1px var(--o20-accent);
+}
+.o20-tile.dim {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.o20-tile-label {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 1px 2px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 10px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o20-tile-badge,
+.o20-tile-count {
+  position: absolute;
+  min-width: 16px;
+  padding: 0 3px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+.o20-tile-badge {
+  top: 2px;
+  left: 2px;
+  background: var(--o20-accent);
+  color: var(--o20-accent-fg);
+}
+.o20-tile-count {
+  top: 2px;
+  right: 2px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+}
+
+.o20-empty {
+  padding: 24px 12px;
+  color: var(--o20-muted);
+  text-align: center;
+}
+
+/* Icons: the SDK puts the SVG inside (1em, the text's color). */
+.o20-icon {
+  display: inline-flex;
+  width: 1em;
+  height: 1em;
+  flex: none;
+  vertical-align: -0.125em;
+}
+.o20-svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+.o20-icon .o20-svg {
+  width: 100%;
+  height: 100%;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--o20-border) transparent;
+}
+
+/* Rich text's icons, sized and aligned like a letter. */
+.n21-inline-icon {
+  display: inline-block;
+  vertical-align: -0.15em;
+}

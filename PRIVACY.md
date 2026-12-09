@@ -11,11 +11,11 @@ Esta Política de Privacidad describe cómo la extensión **Nivel21** (“la Ext
 **No recopilamos, almacenamos ni vendemos información personal o datos del usuario.**
 En particular, la Extensión **no** recopila:
 
-* Nombre, correo electrónico, identificadores personales o datos de contacto.
-* Direcciones IP, geolocalización o identificadores del dispositivo.
-* Historial de navegación.
-* Contenido de formularios, mensajes, credenciales o información financiera.
-* Datos analíticos, telemetría o estadísticas de uso.
+- Nombre, correo electrónico, identificadores personales o datos de contacto.
+- Direcciones IP, geolocalización o identificadores del dispositivo.
+- Historial de navegación.
+- Contenido de formularios, mensajes, credenciales o información financiera.
+- Datos analíticos, telemetría o estadísticas de uso.
 
 ### 3) Cómo funciona la Extensión
 
@@ -26,8 +26,8 @@ Esto puede incluir modificar la presentación de la interfaz, añadir utilidades
 
 La Extensión puede requerir permisos para funcionar correctamente. A continuación, se explica el propósito general de los permisos:
 
-* **activeTab**: permite actuar únicamente sobre la pestaña activa cuando el usuario lo solicita (por ejemplo, al usar el popup o activar una función).
-* **scripting**: permite ejecutar scripts necesarios para implementar las mejoras de funcionalidad en las páginas compatibles.
+- **activeTab**: permite actuar únicamente sobre la pestaña activa cuando el usuario lo solicita (por ejemplo, al usar el popup o activar una función).
+- **scripting**: permite ejecutar scripts necesarios para implementar las mejoras de funcionalidad en las páginas compatibles.
 
 Estos permisos **no** se utilizan para recopilar datos del usuario.
 
@@ -35,7 +35,7 @@ Estos permisos **no** se utilizan para recopilar datos del usuario.
 
 La Extensión está diseñada para operar en páginas que coincidan con el dominio:
 
-* `https://nivel20.com/*`
+- `https://nivel20.com/*`
 
 No está destinada a ejecutarse en otros sitios fuera de esas direcciones.
 

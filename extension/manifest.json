@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "Nivel21",
+  "short_name": "Nivel21",
+  "version": "1.7.10",
+  "description": "Automatiza y mejora la experiencia en Nivel20.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "n21@nivel20.extension",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://nivel20.com/tabletop/*", "https://nivel20.com/games/*", "https://nivel20.com/characters/*"],
+      "js": ["dist/bridge.js"],
+      "run_at": "document_start",
+      "world": "ISOLATED"
+    },
+    {
+      "matches": ["https://nivel20.com/tabletop/*", "https://nivel20.com/games/*", "https://nivel20.com/characters/*"],
+      "js": ["dist/runtime-nivel20.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["assets/*", "icons/icon128.png"],
+      "matches": ["https://nivel20.com/*"]
+    }
+  ],
+  "action": {
+    "default_title": "Nivel21",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_popup": "popup/popup.html"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
