@@ -1,6 +1,6 @@
 {
   "name": "nivel21",
-  "version": "1.7.10",
+  "version": "1.8.0",
   "private": true,
   "description": "Nivel21: plugins y mejoras para tu mesa virtual. Parte de la suite Open20.",
   "type": "module",

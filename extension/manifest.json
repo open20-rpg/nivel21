@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Nivel21",
   "short_name": "Nivel21",
-  "version": "1.7.10",
+  "version": "1.8.0",
   "description": "Automatiza y mejora la experiencia en Nivel20.",
   "browser_specific_settings": {
     "gecko": {
