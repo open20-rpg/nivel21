@@ -40,6 +40,7 @@ function icon(name: string, source: string, budget: { icons: number }): Node {
   budget.icons--;
   const svg = iconSvg(name);
   svg.classList.add("n21-inline-icon");
+  svg.dataset.icon = name;
   return svg;
 }
 
@@ -129,4 +130,61 @@ export function richTextHtml(text: string | null | undefined): string {
   const box = document.createElement("div");
   box.append(richTextNodes(text));
   return box.innerHTML;
+}
+
+const BLOCKS = new Set(["DIV", "P", "H1", "H2", "H3", "H4", "BLOCKQUOTE", "PRE"]);
+
+/**
+ * The other way: what an editable copy of richTextNodes() holds (with what
+ * the browser adds as it's edited: div and p lines, b and i) back to rich
+ * text. What it doesn't know keeps its text.
+ */
+export function richTextOf(root: Node): string {
+  let out = "";
+  const newline = () => {
+    if (out && !out.endsWith("\n")) out += "\n";
+  };
+  const inlineOf = (node: Node): string => {
+    let text = "";
+    for (const child of node.childNodes) text += piece(child);
+    return text;
+  };
+  const piece = (node: Node): string => {
+    if (node.nodeType === Node.TEXT_NODE) return (node.textContent ?? "").replace(/ /g, " ");
+    if (!(node instanceof Element)) return "";
+    const tag = node.tagName.toUpperCase();
+    if (tag === "BR") return "\n";
+    if (tag === "SVG") return node instanceof SVGElement && node.dataset.icon ? `:${node.dataset.icon}:` : "";
+    const inner = inlineOf(node);
+    if (!inner.trim()) return inner;
+    if (tag === "B" || tag === "STRONG") return `**${inner}**`;
+    if (tag === "I" || tag === "EM") return `*${inner}*`;
+    if (tag === "A") return `[${inner}](${node.getAttribute("href") ?? ""})`;
+    return inner;
+  };
+  const block = (node: Node) => {
+    const tag = node instanceof Element ? node.tagName.toUpperCase() : "";
+    if (!BLOCKS.has(tag) && tag !== "UL" && tag !== "OL" && tag !== "TABLE") {
+      out += piece(node);
+      return;
+    }
+    const el = node as Element;
+    newline();
+    if (tag === "UL" || tag === "OL") {
+      for (const li of el.children) out += `- ${inlineOf(li).replace(/\n/g, " ").trim()}\n`;
+    } else if (tag === "TABLE") {
+      el.querySelectorAll("tr").forEach((tr, i) => {
+        const cells = [...tr.children].map((cell) => inlineOf(cell).replace(/[\n|]/g, " ").trim());
+        out += `| ${cells.join(" | ")} |\n`;
+        if (i === 0 && tr.querySelector("th")) out += `| ${cells.map(() => "---").join(" | ")} |\n`;
+      });
+    } else {
+      // A line: an empty one holds just a <br>.
+      const empty = el.childNodes.length === 1 && el.firstChild instanceof Element && el.firstChild.tagName.toUpperCase() === "BR";
+      if (!empty) for (const child of el.childNodes) block(child);
+      out += "\n";
+    }
+  };
+  for (const child of root.childNodes) block(child);
+  return out.replace(/\n+$/, "");
 }

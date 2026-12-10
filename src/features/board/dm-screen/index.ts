@@ -65,12 +65,12 @@ export default defineFeature({
     const save = (cards: Card[]) => api.storage.set("cards", cards);
     const { h } = api.ui;
 
-    await api.ui.menu.add({ id: "open", title: "Pantalla de DM", icon: "book-open", order: 21 }, async () => {
-      const panel = await api.ui.panel.open({ id: "screen", title: "Pantalla de DM", icon: "book-open", width: 980, height: 620 });
+    await api.ui.menu.add({ id: "open", title: "Pantalla de DM", icon: "book", order: 21 }, async () => {
+      const panel = await api.ui.panel.open({ id: "screen", title: "Pantalla de DM", icon: "book", width: 980, height: 620 });
       if (!panel.created) return;
       let cards = await load();
       let editing: string | null = null;
-      let editor: ReturnType<typeof api.ui.markdownEditor> | null = null;
+      let editor: ReturnType<typeof api.ui.richTextEditor> | null = null;
       let dragged: string | null = null;
 
       const grid = h("div", { class: "grid" });
@@ -129,7 +129,7 @@ export default defineFeature({
             h("button", { class: "o20-btn", onClick: () => ((editing = null), render()) }, "Cancelar"),
           ),
         );
-        editor = api.ui.markdownEditor(box, { value: card.content, label: "Contenido" });
+        editor = api.ui.richTextEditor(box, { value: card.content, label: "Contenido" });
         queueMicrotask(() => title.focus());
         return form;
       };

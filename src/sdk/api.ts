@@ -36,7 +36,7 @@ import type {
   RollHighlight,
   SettingValue,
 } from "./types.ts";
-import { closePanel, dialogs, forgetRoot, markdownEditor, notify, onPressOutside, openPanel, themedRoot } from "./ui.ts";
+import { closePanel, dialogs, forgetRoot, richTextEditor, notify, onPressOutside, openPanel, themedRoot } from "./ui.ts";
 
 /** What the SDK shares between features (sdk.ts builds it). */
 export interface Services {
@@ -280,7 +280,7 @@ export function makeApi(def: FeatureDefinition, scope: Scope, s: Services): Feat
       h,
       richText: (text) => richTextNodes(text),
       onPressOutside: (inside, fn) => keep(onPressOutside(inside, wrap("onPressOutside", fn))),
-      markdownEditor: (parent, options) => markdownEditor(parent, options),
+      richTextEditor: (parent, options) => richTextEditor(parent, options),
     },
 
     vtt: { openContent: (url, options) => vtt.ui.openContent(String(url), options?.title ?? null) },

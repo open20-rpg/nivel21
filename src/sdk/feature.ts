@@ -69,8 +69,8 @@ import type {
   KeyEvent,
   KeyOptions,
   LocalVisibility,
-  MarkdownEditor,
-  MarkdownEditorOptions,
+  RichTextEditor,
+  RichTextEditorOptions,
   MeasureScene,
   MeasurementInfo,
   MenuSpec,
@@ -261,8 +261,8 @@ export interface FeatureApi {
      * has open; until the returned function or the feature stops.
      */
     onPressOutside(inside: Node, fn: () => void): Off;
-    /** A markdown editor (toolbar, shortcuts, preview) appended to `parent`, an element inside one of its roots. */
-    markdownEditor(parent: HTMLElement, options?: MarkdownEditorOptions): MarkdownEditor;
+    /** A rich text editor (formats as it's written: bold, italic, lists) appended to `parent`, an element inside one of its roots; it keeps rich text. */
+    richTextEditor(parent: HTMLElement, options?: RichTextEditorOptions): RichTextEditor;
   };
 
   vtt: {

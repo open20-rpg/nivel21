@@ -1,6 +1,6 @@
 /*
  * The SDK's own UI, the same on every VTT: themed Shadow DOM roots, dialogs,
- * floating windows (panels), short notices and a plain markdown editor.
+ * floating windows (panels), short notices and a rich text editor.
  *
  * Every root shares one stylesheet: the UI kit (kit.css) plus the VTT's
  * theme (adapter.themeCss(), scoped to :host), and data-theme="dark|light"
@@ -9,8 +9,8 @@
 import { h } from "./dom.ts";
 import { iconSvg } from "./icons.ts";
 import kit from "./kit.css";
-import { richTextNodes } from "./richtext.ts";
-import type { DialogOptions, MarkdownEditor, MarkdownEditorOptions, Off, Panel, PanelOptions, PromptOptions } from "./types.ts";
+import { richTextNodes, richTextOf } from "./richtext.ts";
+import type { DialogOptions, RichTextEditor, RichTextEditorOptions, Off, Panel, PanelOptions, PromptOptions } from "./types.ts";
 
 /* -------------------------------- theme -------------------------------- */
 
@@ -259,28 +259,66 @@ export function onPressOutside(inside: Node, fn: () => void): Off {
   return () => document.removeEventListener("pointerdown", pressed, true);
 }
 
-/** A textarea with a preview toggle (rich text). */
-export function markdownEditor(parent: HTMLElement, options: MarkdownEditorOptions = {}): MarkdownEditor {
-  const area = h("textarea", { class: "o20-textarea", placeholder: options.placeholder ?? "", "aria-label": options.label ?? "" });
-  area.value = options.value ?? "";
-  area.style.cssText = "width:100%;min-height:160px;box-sizing:border-box";
-  const preview = h("div", { class: "o20-card", hidden: true });
-  const toggle = h("button", { class: "o20-btn o20-small" }, "Vista previa");
-  toggle.addEventListener("click", () => {
-    const showing = preview.hidden;
-    preview.replaceChildren(...(showing ? [options.preview ? options.preview(area.value) : richTextNodes(area.value)].flat() : []));
-    preview.hidden = !showing;
-    area.hidden = showing;
-    toggle.textContent = showing ? "Editar" : "Vista previa";
+/**
+ * A rich text editor that formats as it's written (bold, italic, lists; the
+ * tables the text already has): it shows richTextNodes() editable and gives
+ * back rich text (richTextOf). Pasting takes only the text.
+ */
+export function richTextEditor(parent: HTMLElement, options: RichTextEditorOptions = {}): RichTextEditor {
+  const area = h("div", {
+    class: "o20-rich",
+    contenteditable: "true",
+    role: "textbox",
+    "aria-multiline": "true",
+    "aria-label": options.label ?? "",
+    "data-placeholder": options.placeholder ?? "",
   });
-  area.addEventListener("input", () => options.onChange?.(area.value));
-  const box = h("div", { class: "o20-stack" }, h("div", { class: "o20-row" }, toggle), area, preview);
+  const load = (text: string) => area.replaceChildren(richTextNodes(text));
+  load(options.value ?? "");
+  const changed = () => options.onChange?.(richTextOf(area));
+  const run = (command: string) => {
+    area.focus();
+    document.execCommand(command);
+    changed();
+  };
+  const tool = (face: Node, title: string, command: string) =>
+    h(
+      "button",
+      {
+        type: "button",
+        class: "o20-btn o20-small",
+        title,
+        "aria-label": title,
+        // Keeps the selection in the text.
+        onMousedown: (e: Event) => e.preventDefault(),
+        onClick: () => run(command),
+      },
+      face,
+    );
+  area.addEventListener("input", changed);
+  area.addEventListener("paste", (e) => {
+    e.preventDefault();
+    document.execCommand("insertText", false, e.clipboardData?.getData("text/plain") ?? "");
+  });
+  // What's typed is the editor's: not the page's shortcuts.
+  for (const type of ["keydown", "keyup", "keypress"]) area.addEventListener(type, (e) => e.stopPropagation());
+  const box = h(
+    "div",
+    { class: "o20-rich-editor" },
+    h(
+      "div",
+      { class: "o20-row" },
+      tool(h("b", null, "B"), "Negrita (Ctrl+B)", "bold"),
+      tool(h("i", null, "I"), "Cursiva (Ctrl+I)", "italic"),
+      tool(iconSvg("list", 14), "Lista", "insertUnorderedList"),
+    ),
+    area,
+  );
   parent.append(box);
   return {
-    value: () => area.value,
-    setValue: (text) => void (area.value = text),
+    value: () => richTextOf(area),
+    setValue: (text) => load(text),
     focus: () => area.focus(),
-    refresh: () => {},
     destroy: () => box.remove(),
   };
 }

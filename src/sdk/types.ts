@@ -988,24 +988,21 @@ export interface PanelOptions {
 }
 
 /** An open panel: root is its content (a Shadow DOM root with the kit and the VTT's theme). */
-/** A markdown editor mounted in a feature's root (api.ui.markdownEditor). */
-export interface MarkdownEditorOptions {
+/** A rich text editor mounted in a feature's root (api.ui.richTextEditor): it formats as it's written and keeps rich text. */
+export interface RichTextEditorOptions {
+  /** Rich text. */
   value?: string;
   placeholder?: string;
-  /** Its textarea's accessible name. */
+  /** Its accessible name. */
   label?: string;
-  /** fn(text) after every change. */
+  /** fn(rich text) after every change. */
   onChange?(text: string): void;
-  /** The preview of a text: the feature's nodes (built with its h). */
-  preview?(text: string): Node | Node[];
 }
 
-export interface MarkdownEditor {
+export interface RichTextEditor {
   value(): string;
   setValue(text: string): void;
   focus(): void;
-  /** Measures again (after its box was hidden or resized). */
-  refresh(): void;
   /** Takes it out (it goes on its own when the feature stops). */
   destroy(): void;
 }

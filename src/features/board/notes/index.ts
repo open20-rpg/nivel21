@@ -1,4 +1,4 @@
-// "Notas" in the Nivel21 menu: a panel with the user's own notes (markdown),
+// "Notas" in the Nivel21 menu: a panel with the user's own notes (rich text),
 // kept in this browser. Nobody else sees them.
 import { defineFeature } from "../../../sdk/feature.ts";
 
@@ -26,13 +26,16 @@ export default defineFeature({
       if (legacy) await api.storage.set("text", legacy);
     }
 
-    await api.ui.menu.add({ id: "open", title: "Notas", icon: "file-text", order: 20 }, async () => {
-      const panel = await api.ui.panel.open({ id: "notes", title: "Notas", icon: "file-text", width: 380, height: 360 });
+    await api.ui.menu.add({ id: "open", title: "Notas", icon: "notes", order: 20 }, async () => {
+      const panel = await api.ui.panel.open({ id: "notes", title: "Notas", icon: "notes", width: 380, height: 360 });
       if (!panel.created) return;
-      const box = api.ui.h("div", { style: { padding: "8px" } });
+      // The editor fills the panel.
+      const box = api.ui.h("div", {
+        style: { padding: "8px", height: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column" },
+      });
       panel.root.append(box);
       let timer: number | null = null;
-      const editor = api.ui.markdownEditor(box, {
+      const editor = api.ui.richTextEditor(box, {
         value: (await api.storage.get<string>("text")) ?? "",
         label: "Notas",
         placeholder: "Escribe tus notas…",

@@ -546,3 +546,38 @@ th {
   background: var(--o20-surface-2);
   font-weight: 600;
 }
+
+/* The rich text editor: it grows to fill a column it's in (a panel). */
+.o20-rich-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.o20-rich {
+  flex: 1 1 auto;
+  min-height: 120px;
+  overflow-y: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--o20-border);
+  border-radius: var(--o20-radius-sm);
+  background: var(--o20-surface);
+  color: var(--o20-fg);
+  line-height: 1.45;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.o20-rich:focus {
+  border-color: var(--o20-accent);
+  box-shadow: 0 0 0 1px var(--o20-accent);
+}
+.o20-rich:empty::before {
+  content: attr(data-placeholder);
+  color: var(--o20-muted, currentColor);
+  opacity: 0.6;
+}
+.o20-rich ul {
+  margin: 2px 0;
+  padding-left: 20px;
+}
