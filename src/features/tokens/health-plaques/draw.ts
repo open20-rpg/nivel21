@@ -6,7 +6,7 @@ const W = 512;
 const H = 128;
 /** One condition icon's px. */
 export const ICON_PX = 128;
-const GAP = 12;
+export const GAP_PX = 12;
 
 /** "current/max" over a bar, crimson for what's left, blue for temporary HP. */
 export function drawPlaque(canvas: HTMLCanvasElement, e: CharacterEntry): void {
@@ -39,7 +39,16 @@ export function drawPlaque(canvas: HTMLCanvasElement, e: CharacterEntry): void {
   ctx.strokeStyle = "#a70909";
   ctx.stroke();
   const text = e.tempHp > 0 ? `${e.currentHp}/${e.maxHp} +${e.tempHp}` : `${e.currentHp}/${e.maxHp}`;
-  ctx.font = `700 ${Math.round(H * 0.58)}px system-ui, sans-serif`;
+  // Smaller when it doesn't fit between the pill's rounded ends (big numbers).
+  const font = (px: number) => `700 ${px}px system-ui, sans-serif`;
+  let size = Math.round(H * 0.58);
+  ctx.font = font(size);
+  const room = W - H;
+  const wide = ctx.measureText(text).width;
+  if (wide > room) {
+    size = Math.floor((size * room) / wide);
+    ctx.font = font(size);
+  }
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineWidth = 8;
@@ -51,25 +60,21 @@ export function drawPlaque(canvas: HTMLCanvasElement, e: CharacterEntry): void {
 
 /** The icons in a row, each on a dark rounded square (an empty square while it loads). */
 export function drawConditions(canvas: HTMLCanvasElement, icons: (ImageBitmap | null)[]): void {
-  canvas.width = icons.length * ICON_PX + (icons.length - 1) * GAP;
+  canvas.width = icons.length * ICON_PX + (icons.length - 1) * GAP_PX;
   canvas.height = ICON_PX;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   icons.forEach((img, i) => {
-    const x = i * (ICON_PX + GAP);
+    const x = i * (ICON_PX + GAP_PX);
+    // The icon fills its whole cell (it brings its own frame), rounded.
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(x, 0, ICON_PX, ICON_PX, 20);
-    ctx.fillStyle = "rgba(23, 24, 26, 0.9)";
+    ctx.roundRect(x, 0, ICON_PX, ICON_PX, 14);
+    ctx.fillStyle = "#1a1a1c";
     ctx.fill();
     ctx.clip();
-    if (img) ctx.drawImage(img, x + 8, 8, ICON_PX - 16, ICON_PX - 16);
+    if (img) ctx.drawImage(img, x, 0, ICON_PX, ICON_PX);
     ctx.restore();
-    ctx.beginPath();
-    ctx.roundRect(x + 2, 2, ICON_PX - 4, ICON_PX - 4, 18);
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = "#a70909";
-    ctx.stroke();
   });
 }

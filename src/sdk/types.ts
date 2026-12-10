@@ -748,6 +748,8 @@ export interface DecorationSpec {
   length?: number;
   height?: number;
   radius?: number;
+  /** box: rounds its corners (seen from above), in cells; up to half its width or length (a pill). */
+  cornerRadius?: number;
   /** From the anchor (y: up). */
   offset?: { x?: number; y?: number; z?: number };
   /** Turn around the vertical axis (degrees). */
@@ -756,8 +758,12 @@ export interface DecorationSpec {
   tilt?: number;
   /** "token": turns and scales with the token (offset in its axes). */
   follow?: "position" | "token";
-  /** base: the token's base; top: on its image or 3D piece; front: the ground in front of its piece. */
-  anchor?: "base" | "top" | "front";
+  /**
+   * base: the token's base; top: on its image or 3D piece; front: the ground
+   * in front of its piece; stand: the front edge of the top of its stand
+   * (the base a 3D piece stands on).
+   */
+  anchor?: "base" | "top" | "front" | "stand";
   /** "camera": a plane always facing the camera. */
   facing?: "world" | "camera";
   /** A texture's id (scene.textures). */
@@ -769,6 +775,8 @@ export interface DecorationSpec {
   depthTest?: boolean;
   /** Only while the token shows flat (2d) or as its 3D piece (3d); both by default. */
   mode?: "2d" | "3d" | "both";
+  /** In 3D, only on a piece with a stand (true) or without one (false); either by default. */
+  stand?: boolean | null;
 }
 
 export type DecorationPatch = Partial<Omit<DecorationSpec, "tokenId" | "shape">>;
