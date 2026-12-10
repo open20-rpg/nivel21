@@ -11,19 +11,19 @@
  * (it turns the camera when dragged: a press that moves isn't a click) and
  * the body's darkmode--activated (the menu's colors).
  */
+import type { ContextMenuEntrySpec } from "../../sdk/adapter.ts";
 import type {
-  CameraState,
   ContextMenuAnswer,
   ContextMenuClickEvent,
+  ContextMenuContext,
   ContextMenuItem,
   ContextMenuSpec,
-  DynamicContextMenuSpec,
   Off,
 } from "../../sdk/types.ts";
 import { camera } from "./camera.ts";
 import { extensions, openSession } from "./extensions.ts";
 
-type Spec = ContextMenuSpec | DynamicContextMenuSpec;
+type Spec = ContextMenuSpec | ContextMenuEntrySpec;
 type Entry = { spec: Spec; onClick: (click: ContextMenuClickEvent) => void };
 type Item = ContextMenuItem & { checked?: boolean };
 
@@ -41,6 +41,8 @@ let menu: HTMLElement | null = null;
 let installed: (() => void) | null = null;
 /** Counts the menus being opened: only the last one shows. */
 let opening = 0;
+/** What the open menu's panels undo when it closes. */
+let cleanups: (() => void)[] = [];
 
 const CSS_TEXT = `
 .n21-ctx { --bg: rgba(252,252,251,.98); --border: rgba(0,0,0,.14); --fg: #1f2023; --hover: rgba(0,0,0,.07); --muted: rgba(0,0,0,.45);
@@ -61,6 +63,7 @@ body.darkmode--activated .n21-ctx { --bg: rgba(16,16,18,.96); --border: rgba(255
 .n21-ctx .n21-ctx-sub.n21-ctx-up { top: auto; bottom: -7px; }
 .n21-ctx-wrap.n21-ctx-open > .n21-ctx-sub { display: block; }
 .n21-ctx-wrap.n21-ctx-open > .n21-ctx-item { background: var(--hover); }
+.n21-ctx .n21-ctx-sub.n21-ctx-panel { padding: 0; max-height: none; overflow: visible; }
 `;
 
 const boardCanvas = () => document.getElementById("application-canvas");
@@ -70,6 +73,9 @@ function close() {
   opening++;
   menu?.remove();
   menu = null;
+  const done = cleanups;
+  cleanups = [];
+  for (const cleanup of done) cleanup();
 }
 
 function button(label: string, options: { checked?: boolean; submenu?: boolean; disabled?: boolean } = {}) {
@@ -103,15 +109,8 @@ function place(sub: HTMLElement) {
   if (rect.bottom > innerHeight - 4) sub.classList.add("n21-ctx-up");
 }
 
-interface Context {
-  tokenId: string | null;
-  point: { x: number; z: number } | null;
-  selection: string[];
-  camera: CameraState | null;
-}
-
 /** What each feature shows here (null: nothing), in order. */
-async function resolveAll(context: Context): Promise<{ entry: Entry; items: Item[] | null }[]> {
+async function resolveAll(context: ContextMenuContext): Promise<{ entry: Entry; items: Item[] | null }[]> {
   const isGM = openSession()?.context().player.isGameMaster ?? false;
   const fits = [...entries.values()].filter(({ spec }) => {
     if (spec.gmOnly && !isGM) return false;
@@ -132,7 +131,7 @@ async function resolveAll(context: Context): Promise<{ entry: Entry; items: Item
         return null;
       }
       if (!answer || answer.visible === false) return null;
-      return { entry, items: spec.hasItems || answer.items ? (answer.items ?? []) : null };
+      return { entry, items: spec.panel || spec.hasItems || answer.items ? (answer.items ?? []) : null };
     }),
   );
   return answers.filter((a) => a !== null).sort((a, b) => (a.entry.spec.order ?? 500) - (b.entry.spec.order ?? 500));
@@ -146,7 +145,7 @@ async function openAt(clientX: number, clientY: number): Promise<boolean> {
   const rect = canvas.getBoundingClientRect();
   const screen = { x: clientX - rect.left, y: clientY - rect.top };
   const world = sdk.board.screenToWorld(screen);
-  const context: Context = {
+  const context: ContextMenuContext = {
     tokenId: sdk.capabilities()["board.picking"] ? sdk.board.tokenAt(screen) : null,
     point: world ? { x: world.x, z: world.z } : null,
     selection: sdk.tokens.selected().map((t) => t.id),
@@ -193,6 +192,18 @@ async function openAt(clientX: number, clientY: number): Promise<boolean> {
     });
     if (items === null) {
       top.addEventListener("click", () => click(entry, null));
+    } else if ("panel" in entry.spec && entry.spec.panel) {
+      // The feature's own submenu.
+      const sub = document.createElement("div");
+      sub.className = "n21-ctx n21-ctx-sub n21-ctx-panel";
+      const host = document.createElement("div");
+      sub.append(host);
+      // What's typed in it isn't for Nivel20's shortcuts.
+      for (const type of ["keydown", "keyup", "keypress"]) sub.addEventListener(type, (e) => e.stopPropagation());
+      wrap.append(sub);
+      const cleanup = entry.spec.panel(host, context, close);
+      if (cleanup) cleanups.push(cleanup);
+      top.addEventListener("click", () => openOnly(wrap));
     } else {
       const sub = document.createElement("div");
       // The ✓ column, only in a list where something is checked.

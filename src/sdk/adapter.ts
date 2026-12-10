@@ -54,6 +54,7 @@ import type {
   DockOptions,
   DragOptions,
   DynamicContextMenuSpec,
+  ContextMenuContext,
   FormKind,
   FrameOptions,
   InterceptedContent,
@@ -99,6 +100,11 @@ import type {
 } from "./types.ts";
 
 /** One sign of tampering the VTT itself looks for on the page. */
+/** A dynamic context menu entry as the adapter gets it: its panel draws in a host element. */
+export type ContextMenuEntrySpec = Omit<DynamicContextMenuSpec, "panel"> & {
+  panel?(host: HTMLElement, context: ContextMenuContext, close: () => void): (() => void) | void;
+};
+
 export interface IntegritySignal {
   /** The VTT's own name for it ("intrinsic-modified"…). */
   id: string;
@@ -163,7 +169,8 @@ export interface VttAdapter {
       setActive(id: string, active: boolean): void;
     };
     contextMenu: {
-      add(spec: ContextMenuSpec | DynamicContextMenuSpec, onClick: (click: ContextMenuClickEvent) => void): Off;
+      /** A panel gets its host element: the SDK puts the themed root on it. */
+      add(spec: ContextMenuSpec | ContextMenuEntrySpec, onClick: (click: ContextMenuClickEvent) => void): Off;
     };
     region: {
       hide(name: RegionName): Off;

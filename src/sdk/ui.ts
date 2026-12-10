@@ -51,6 +51,11 @@ export function themedRoot(host: HTMLElement, css = ""): ShadowRoot {
   return root;
 }
 
+/** A themed root's host that's gone: it no longer follows the theme. */
+export function forgetRoot(host: HTMLElement): void {
+  hosts.delete(host);
+}
+
 /** A fixed layer on top of the page, with its themed root. */
 function layer(css: string): { host: HTMLElement; root: ShadowRoot; remove(): void } {
   const host = h("div", { class: "n21-layer", style: "position:fixed;inset:0;z-index:13000;pointer-events:none" });

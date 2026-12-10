@@ -29,8 +29,8 @@ Mira todo lo que hace en **[open20.app/nivel21](https://open20.app/nivel21)**.
     seleccionar ese token.
   - Para el GM, _Asignar a personaje_: un clic en el token selecciona su
     personaje en el registro de combate.
-  - Para el GM, _Aura_ y _Color del aura_: un círculo alrededor del token,
-    medido desde su borde, que ven todos los que usan Nivel21.
+  - Para el GM, _Aura_: color, forma (círculo, cono, línea o rectángulo),
+    rango y dirección, en el mismo menú. La ven todos los que usan Nivel21.
 - **Notas**: un panel para tus notas, en el menú de Nivel21.
 - **Pantalla de DM**: tarjetas de consulta (CD, cobertura, CA de objetos…)
   que el GM puede editar y ordenar, en el menú de Nivel21.

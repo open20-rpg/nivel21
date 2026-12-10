@@ -74,6 +74,9 @@ Nivel20 no tiene menú contextual en el tablero, así que es propio.
   ninguno: el mapa) y `board.screenToWorld()`.
 - Seleccionar un personaje (`characters.select`): un clic en su fila del
   registro de combate, como hace el usuario.
+- Una entrada puede tener su propio submenú (`panel`): un elemento donde el
+  SDK pone la raíz con el tema y la feature dibuja. Las teclas que se
+  escriben ahí no le llegan a los atajos de Nivel20.
 
 ## Formas en los tokens (`scene.ts`)
 

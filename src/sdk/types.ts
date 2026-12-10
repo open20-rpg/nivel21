@@ -933,12 +933,22 @@ export interface DynamicContextMenuSpec extends Omit<ContextMenuSpec, "items"> {
    * async (it's asked as the right button goes down, the menu shows the
    * answer: answer fast); a sync answer is asked again as the menu opens.
    */
-  resolve(context: {
-    tokenId: string | null;
-    point: BoardPoint | null;
-    selection: string[];
-    camera: CameraState | null;
-  }): ContextMenuAnswer | null | Promise<ContextMenuAnswer | null>;
+  resolve(context: ContextMenuContext): ContextMenuAnswer | null | Promise<ContextMenuAnswer | null>;
+  /**
+   * Its submenu is the feature's own (instead of items): drawn in root (themed,
+   * the kit's classes) when the menu opens. close() closes the menu; what it
+   * returns runs when the menu closes.
+   */
+  panel?(root: ShadowRoot, context: ContextMenuContext, close: () => void): (() => void) | void;
+}
+
+/** Where the context menu was opened. */
+export interface ContextMenuContext {
+  tokenId: string | null;
+  point: BoardPoint | null;
+  selection: string[];
+  /** The camera as the menu opens (null without one). */
+  camera: CameraState | null;
 }
 
 export interface ContextMenuAnswer {
