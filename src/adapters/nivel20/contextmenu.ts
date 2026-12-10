@@ -55,8 +55,7 @@ body.darkmode--activated .n21-ctx { --bg: rgba(16,16,18,.96); --border: rgba(255
   padding: 8px 10px; border-radius: 6px; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
 .n21-ctx-item:hover, .n21-ctx-item:focus-visible { background: var(--hover); outline: none; }
 .n21-ctx-item[aria-disabled="true"] { color: var(--muted); cursor: default; background: transparent; }
-.n21-ctx-check { display: none; width: 1em; flex: none; text-align: center; }
-.n21-ctx-checks > .n21-ctx-item > .n21-ctx-check { display: block; }
+.n21-ctx-check { flex: none; margin-left: 8px; }
 .n21-ctx-label { flex: 1; }
 .n21-ctx-figure { flex: none; width: 16px; height: 16px; opacity: .85; }
 .n21-ctx-img { width: 22px; height: 22px; margin: -3px 0; border-radius: 50%; object-fit: cover; opacity: 1; }
@@ -90,13 +89,9 @@ function button(
   el.type = "button";
   el.className = "n21-ctx-item";
   el.setAttribute("role", "menuitem");
-  const check = document.createElement("span");
-  check.className = "n21-ctx-check";
-  check.textContent = options.checked ? "✓" : "";
   const text = document.createElement("span");
   text.className = "n21-ctx-label";
   text.textContent = label;
-  el.append(check);
   // Its figure: a picture, an initial (someone without one) or an icon.
   if (options.image) {
     const img = document.createElement("img");
@@ -115,6 +110,13 @@ function button(
     el.append(svg);
   }
   el.append(text);
+  // On the right: no room kept for it on the left.
+  if (options.checked) {
+    const check = document.createElement("span");
+    check.className = "n21-ctx-check";
+    check.textContent = "✓";
+    el.append(check);
+  }
   if (options.submenu) {
     const caret = document.createElement("span");
     caret.className = "n21-ctx-caret";
@@ -231,8 +233,7 @@ async function openAt(clientX: number, clientY: number): Promise<boolean> {
       top.addEventListener("click", () => openOnly(wrap));
     } else {
       const sub = document.createElement("div");
-      // The ✓ column, only in a list where something is checked.
-      sub.className = items.some((i) => i.checked) ? "n21-ctx n21-ctx-sub n21-ctx-checks" : "n21-ctx n21-ctx-sub";
+      sub.className = "n21-ctx n21-ctx-sub";
       sub.setAttribute("role", "menu");
       if (!items.length) sub.append(button("Nada para elegir", { disabled: true }));
       for (const item of items) {
