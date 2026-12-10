@@ -8,6 +8,7 @@ import spells from "./bar/spells/index.ts";
 import cameraLock from "./board/camera-lock/index.ts";
 import cameraMode from "./board/camera-mode/index.ts";
 import centerCameraHere from "./board/center-camera-here/index.ts";
+import dmScreen from "./board/dm-screen/index.ts";
 import notes from "./board/notes/index.ts";
 import straightenCamera from "./board/straighten-camera/index.ts";
 import assignCharacter from "./tokens/assign-character/index.ts";
@@ -24,6 +25,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
   assignCharacter,
   aura,
   notes,
+  dmScreen,
 ];
 
 /** The configuration's tabs (a module each), added with its first feature. */
