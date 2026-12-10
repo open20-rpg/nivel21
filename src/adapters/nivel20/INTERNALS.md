@@ -39,8 +39,12 @@ bajo ese nombre.
 - La campaña (`page.ts`): `.combat-tracking[data-base-url]`
   (`/games/<sistema>/campaigns/<id>-<slug>`).
 - Cámara (`camera.ts`): `camera.get()` y `camera.move({ yaw })`. Nivel20
-  guarda el yaw sin normalizar (361,6 después de una vuelta); para
-  enderezar se va al norte más cercano. El bloqueo de rotación es
+  guarda el yaw sin normalizar (361,6 después de una vuelta) y `move`
+  anima desde ahí hasta el yaw normalizado: daría todas esas vueltas. Sin
+  animación (con `prefers-reduced-motion`) va al ángulo equivalente más
+  cercano, así que enderezar anima con pasos sin animación, haciendo que
+  `matchMedia` diga `reduce` solo durante cada `move`. Centrar mueve solo
+  el pivote, sin el yaw. El bloqueo de rotación es
   `camera.lockRotation()` (se suelta con `release()`): solo frena girar con
   el mouse o el dedo.
 - Tokens (`tokens.ts`): `tokens.list/get/selected`, los eventos
