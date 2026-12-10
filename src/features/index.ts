@@ -10,6 +10,7 @@ import centerCameraHere from "./board/center-camera-here/index.ts";
 import straightenCamera from "./board/straighten-camera/index.ts";
 import assignCharacter from "./tokens/assign-character/index.ts";
 import assignPlayer from "./tokens/assign-player/index.ts";
+import aura from "./tokens/aura/index.ts";
 
 export const FEATURES: readonly FeatureDefinition[] = [
   spells,
@@ -18,6 +19,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
   cameraMode,
   assignPlayer,
   assignCharacter,
+  aura,
 ];
 
 /** The configuration's tabs (a module each), added with its first feature. */
