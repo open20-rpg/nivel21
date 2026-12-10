@@ -549,6 +549,7 @@ th {
 
 /* The rich text editor: it grows to fill a column it's in (a panel). */
 .o20-rich-editor {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -579,9 +580,15 @@ th {
 }
 .o20-rich-tools {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
   align-items: center;
   gap: 4px;
+}
+.o20-rich-tools > * {
+  flex: none;
 }
 .o20-rich-tools .o20-btn {
   min-width: 26px;
@@ -595,7 +602,22 @@ th {
   height: 26px;
 }
 .o20-rich-gap {
-  width: 6px;
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: var(--o20-border);
+}
+
+@container (max-width: 400px) {
+  .o20-rich-gap {
+    display: none;
+  }
+  .o20-rich-tools .o20-select {
+    width: 86px;
+  }
+  .o20-rich-tools {
+    gap: 3px;
+  }
 }
 
 /* Rich text's blocks (low specificity: a feature's own styles win). */
