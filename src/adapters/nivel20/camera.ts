@@ -1,6 +1,6 @@
 /* Nivel20 adapter — camera: the user's own view, through the extensions API. */
 import type { VttAdapter } from "../../sdk/adapter.ts";
-import { api, notYet } from "../../sdk/implementation.ts";
+import { api } from "../../sdk/implementation.ts";
 import type { CameraState } from "../../sdk/types.ts";
 import { extensions, type ExtensionCamera } from "./extensions.ts";
 
@@ -21,6 +21,7 @@ const stateOf = (c: ExtensionCamera): CameraState => ({
   orthoHeight: c.orthoHeight,
   pivot: { x: c.pivotPoint.x, z: c.pivotPoint.z },
   rotationLocked: locks > 0,
+  perspective: !c.force2D,
   straight: Math.abs(normalized(c.yaw)) < STRAIGHT,
 });
 
@@ -47,7 +48,10 @@ export const camera: VttAdapter["camera"] = {
       lock?.release();
     };
   }),
-  setPerspective: notYet("camera.setPerspective"),
+  setPerspective: api(["camera.move({ force2D })"], async (on) => {
+    (await extensions()).camera.move({ force2D: !on });
+    return true;
+  }),
   centerOn: api(["camera.get()", "camera.move({ pivotPoint })", "camera.share() (solo el GM)"], async (x, z, everyone) => {
     const sdk = await extensions();
     const now = sdk.camera.get();

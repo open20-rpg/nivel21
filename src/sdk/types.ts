@@ -72,6 +72,8 @@ export interface CameraState {
   orthoHeight: number;
   pivot: BoardPoint;
   rotationLocked: boolean;
+  /** In perspective (3D); false: flat from above (2D). */
+  perspective: boolean;
   straight: boolean;
 }
 
