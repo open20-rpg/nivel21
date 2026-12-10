@@ -1,6 +1,7 @@
 /*
  * Nivel20 adapter — what it uses of Nivel20's page globals, and the one way
- * it wraps a Nivel20 function (patch).
+ * it wraps a Nivel20 function (patch): every wrap is listed in the
+ * integrity report (debug panel › Integridad).
  */
 import { tracer } from "../../sdk/trace.ts";
 
@@ -27,10 +28,12 @@ export function dataOf(element: Element, key?: string): unknown {
 }
 
 const wrapped = new Set<string>();
+/** The Nivel20 functions wrapped now. */
+export const patches = (): string[] => [...wrapped].map((name) => `window.${name}`);
 
 /**
  * Wraps Nivel20's window[name] once (wrap gets the original). Only Nivel20's
- * own functions.
+ * own functions: never anything its integrity checks watch.
  */
 export function patch<K extends keyof Nivel20Globals>(
   name: K,

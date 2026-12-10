@@ -97,6 +97,24 @@ import type {
   ToolbarSpec,
 } from "./types.ts";
 
+/** One sign of tampering the VTT itself looks for on the page. */
+export interface IntegritySignal {
+  /** The VTT's own name for it ("intrinsic-modified"…). */
+  id: string;
+  detail: string;
+  /** Who did it, when the adapter can tell; null: unknown. */
+  cause: string | null;
+}
+
+/** The VTT's own tamper checks, repeated read-only: whether the toolkit (or anything else) trips them. */
+export interface IntegrityReport {
+  checked: number;
+  status: "clean" | "signals" | "unknown";
+  signals: IntegritySignal[];
+  /** The VTT's own functions the adapter wraps (none, ideally). */
+  patches: string[];
+}
+
 /** A place the adapter gives to draw in: the SDK puts its themed root on `host`. */
 export interface Mount {
   host: HTMLElement;
@@ -128,6 +146,7 @@ export interface VttAdapter {
   onThemeChange(fn: (dark: boolean) => void): Off;
   /** CSS for the SDK's roots so they look like the VTT (written for a page: :root, .o20-page). */
   themeCss(): string;
+  integrity(): IntegrityReport;
 
   /** Ephemeral state between players (never the chat). Who sent it comes from the VTT, never the message. */
   broadcast: {

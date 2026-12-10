@@ -6,6 +6,7 @@
  */
 import type { VttAdapter } from "../../sdk/adapter.ts";
 import type { Page } from "../../sdk/types.ts";
+import { integrityReport } from "./integrity.ts";
 import { local, notYet, page as viaPage } from "../../sdk/implementation.ts";
 import themeCss from "./theme.css";
 
@@ -78,4 +79,8 @@ export const page: PageArea = {
     return () => observer.disconnect();
   }),
   themeCss: local(() => themeCss),
+  integrity: viaPage(
+    ["funciones nativas que Nivel20 bloquea (solo lectura)", "window.extensions (si el tablero ya cargó)"],
+    integrityReport,
+  ),
 };

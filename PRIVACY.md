@@ -52,7 +52,7 @@ La Extensión no utiliza servicios externos de analítica, publicidad, seguimien
 
 ### 8) Seguridad
 
-Dado que la Extensión no recopila ni transfiere información del usuario, el riesgo asociado al tratamiento de datos personales es mínimo. Aun así, se aplican buenas prácticas de desarrollo para evitar comportamientos no deseados.
+Dado que la Extensión no recopila ni transfiere información del usuario, el riesgo asociado al tratamiento de datos personales es mínimo. Aun así, se aplican buenas prácticas de desarrollo para evitar comportamientos no deseados y mantener la integridad del funcionamiento.
 
 ### 9) Privacidad de menores
 

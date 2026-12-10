@@ -159,6 +159,8 @@ export async function boot(createAdapter: () => VttAdapter | null, features: rea
   loader.register(features);
   const diagnostics = async (): Promise<Diagnostics> => {
     await loader.settled();
+    // The raw adapter: the panel reading it isn't traced (it would redraw itself forever).
+    const integrity = attempt("adapter.integrity", () => raw.integrity(), null);
     return {
       vtt: vtt.name,
       page,
@@ -166,6 +168,7 @@ export async function boot(createAdapter: () => VttAdapter | null, features: rea
       features: loader.list(),
       missingMethods: missingMethods(),
       errors: [...recentErrors],
+      integrity,
       adapter: implementations(raw),
     };
   };

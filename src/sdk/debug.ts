@@ -1,14 +1,16 @@
 /*
  * The debug panel: the trace (trace.ts) live — features ↔ SDK ↔ adapter ↔
- * VTT —, how many calls of each kind, how each adapter method is implemented
+ * VTT —, how many calls of each kind, the VTT's own tamper checks (the
+ * adapter's integrity report), how each adapter method is implemented
  * (implementation.ts: what could move to the VTT's extensions API) and the
  * state of the features.
  *
  * Opens from the "Nivel21" menu, with Ctrl+Shift+D or O20.debug(). Opening
  * it turns recording on (remembered in this browser until it's turned off
  * here). While it's closed nothing renders; open, it renders at most once
- * per frame.
+ * per frame, and the integrity tab checks again every 3 s.
  */
+import type { IntegrityReport } from "./adapter.ts";
 import { h } from "./dom.ts";
 import type { Implementation, Kind } from "./implementation.ts";
 import { isNoisy, tracer, type Entry, type Layer } from "./trace.ts";
@@ -22,6 +24,7 @@ export interface Diagnostics {
   features: { id: string; state: string; reason: string | null }[];
   missingMethods: string[];
   errors: { at: number; where: string; message: string }[];
+  integrity: IntegrityReport | null;
   /** Every adapter method and how it's implemented. */
   adapter: { method: string; implementation: Implementation | null }[];
 }
@@ -40,6 +43,13 @@ const LAYERS: Record<Layer, string> = {
   event: "adapter → SDK",
   vtt: "adapter → mesa",
   error: "error",
+};
+
+const SIGNAL_HELP: Record<string, string> = {
+  "intrinsic-modified": "Una función nativa que la mesa protege fue reemplazada.",
+  "intrinsic-lock-failed": "Una función nativa que la mesa bloquea quedó modificable.",
+  "transport-modified": "WebSocket fue reemplazado o envuelto.",
+  "prototype-accessor": "Hay un getter/setter en Object.prototype con un nombre que la mesa vigila.",
 };
 
 const CSS = `
@@ -61,11 +71,12 @@ tr.row { cursor: pointer; } tr.row:hover { background: var(--o20-surface); }
 .cut { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .detail { white-space: pre-wrap; word-break: break-all; background: var(--o20-surface); padding: 6px 8px; }
 .section { padding: 10px 12px; } h3 { margin: 10px 0 4px; font-size: 13px; }
+.status { font-size: 15px; font-weight: 700; }
 .areas { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 0; }
 .area { padding: 4px 10px; border-radius: 6px; background: var(--o20-surface); } .area b { font-size: 14px; }
 ul { margin: 4px 0; padding-left: 18px; }`;
 
-type Tab = "log" | "counters" | "adapter" | "state";
+type Tab = "log" | "counters" | "adapter" | "integrity" | "state";
 
 const time = (t: number) => {
   const d = new Date(t);
@@ -103,6 +114,7 @@ export function createDebugPanel(diagnostics: () => Promise<Diagnostics>) {
   let panel: Panel | null = null;
   let tab: Tab = "log";
   let frame: number | null = null;
+  let timer: ReturnType<typeof setInterval> | null = null;
   const expanded = new Set<number>();
   const filter = { layer: "", source: "", search: "", hideNoisy: true, kind: "" };
   let lastAdapter: Diagnostics["adapter"] = [];
@@ -133,6 +145,7 @@ export function createDebugPanel(diagnostics: () => Promise<Diagnostics>) {
           "div",
           { class: "bar", style: { padding: "0", border: "0" } },
           h("button", { onClick: schedule }, "Actualizar"),
+          tab === "integrity" ? h("span", { class: "muted" }, "Se vuelve a comprobar cada 3 s mientras esta pestaña está abierta.") : null,
           tab === "counters" ? h("button", { onClick: () => tracer.clear() }, "Poner en cero") : null,
           tab === "adapter"
             ? [
@@ -278,6 +291,58 @@ export function createDebugPanel(diagnostics: () => Promise<Diagnostics>) {
     ];
   }
 
+  function integrity(report: IntegrityReport | null): Node {
+    if (!report) return h("div", { class: "section muted" }, "Esta mesa no ofrece la comprobación de integridad.");
+    const ours = report.signals.filter((s) => !s.cause || s.cause.startsWith("Nivel21"));
+    const status =
+      report.status === "clean"
+        ? h("div", { class: "status ok" }, "✔ Sin señales: el detector de la mesa no ve modificaciones")
+        : report.status === "unknown"
+          ? h("div", { class: "status warn" }, "• Sin verificar: el tablero todavía no activó su detector en esta página")
+          : ours.length
+            ? h("div", { class: "status err" }, `✖ ${report.signals.length} señal(es) que el detector de la mesa reportaría`)
+            : h(
+                "div",
+                { class: "status warn" },
+                `• ${report.signals.length} señal(es) que el detector de la mesa reportaría, ninguna de Nivel21`,
+              );
+    return h(
+      "div",
+      { class: "section" },
+      status,
+      h(
+        "div",
+        { class: "muted" },
+        `Comprobado ${time(report.checked)}. Las mismas comprobaciones que hace la mesa, solo de lectura: no cambian nada.`,
+      ),
+      report.signals.length
+        ? [
+            h("h3", null, "Señales"),
+            h(
+              "ul",
+              null,
+              report.signals.map((s) =>
+                h(
+                  "li",
+                  null,
+                  h("span", { class: "mono err" }, s.id),
+                  ` — ${s.detail}`,
+                  h("div", { class: s.cause ? "warn" : "muted" }, `Origen: ${s.cause ?? "desconocido"}`),
+                  h("div", { class: "muted" }, SIGNAL_HELP[s.id] ?? ""),
+                ),
+              ),
+            ),
+          ]
+        : null,
+      h("h3", null, "Funciones de la página que envuelve Nivel21"),
+      h(
+        "ul",
+        null,
+        report.patches.length ? report.patches.map((p) => h("li", { class: "mono" }, p)) : h("li", { class: "muted" }, "Ninguna."),
+      ),
+    );
+  }
+
   function state(d: Diagnostics): Node {
     return h(
       "div",
@@ -383,13 +448,15 @@ export function createDebugPanel(diagnostics: () => Promise<Diagnostics>) {
     else {
       const d = await diagnostics();
       if (tab === "adapter") body.replaceChildren(...adapter(d.adapter));
-      else body.replaceChildren(state(d));
+      else body.replaceChildren(tab === "integrity" ? integrity(d.integrity) : state(d));
     }
     body.scrollTop = scroll;
   }
 
   function setTab(next: Tab) {
     tab = next;
+    if (timer) clearInterval(timer);
+    timer = tab === "integrity" ? setInterval(schedule, 3000) : null;
     renderToolbar();
     schedule();
   }
@@ -409,6 +476,7 @@ export function createDebugPanel(diagnostics: () => Promise<Diagnostics>) {
           ["log", "Registro"],
           ["counters", "Contadores"],
           ["adapter", "Adapter"],
+          ["integrity", "Integridad"],
           ["state", "Estado"],
         ] as [Tab, string][]
       ).map(([id, label]) => h("button", { dataset: { tab: id }, onClick: () => setTab(id) }, label)),
@@ -421,6 +489,8 @@ export function createDebugPanel(diagnostics: () => Promise<Diagnostics>) {
     panel.onClosed(() => {
       panel = null;
       offTrace?.();
+      if (timer) clearInterval(timer);
+      timer = null;
     });
     setTab(tab);
   }
