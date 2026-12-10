@@ -62,6 +62,8 @@ export interface ExtensionToken {
   instanceId: string;
   name?: string;
   position: { x: number; y: number; z: number };
+  /** Euler degrees; y: around the vertical. */
+  rotation?: { x: number; y: number; z: number };
   scale: { x: number; y: number; z: number };
   visibility: string;
   selectable: boolean;

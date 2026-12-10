@@ -21,7 +21,7 @@ interface Aura {
   w: number;
   /** A cone's opening, degrees. */
   a: number;
-  /** Where a cone or line points, or a rectangle's length goes (to the grid): the board's rotation, degrees (0: +z). */
+  /** Where a cone or line points, from the token's front, clockwise (degrees); a rectangle's length goes to its front. */
   d: number;
 }
 
@@ -50,7 +50,7 @@ const DEFAULTS: Record<Shape, Pick<Aura, "r" | "w">> = {
 };
 const RANGES = [1, 2, 3, 4, 6, 12];
 const ANGLES = [53, 90];
-/** The 3×3 arrows, clockwise from up on the screen (null: the middle). */
+/** The 3×3 arrows, clockwise from the token's front (null: the middle). */
 const ARROWS: [string, number | null][] = [
   ["↖", 315],
   ["↑", 0],
@@ -68,9 +68,11 @@ const inUnits = (cells: number, scene: MeasureScene) => String(Math.round(cells 
 /** The scene's unit to show next to a number. */
 const unitName = (scene: MeasureScene) => scene.units ?? "casillas";
 const norm = (deg: number) => ((Math.round(deg) % 360) + 360) % 360;
-/** The board's rotation that points to a direction on the screen (clockwise from up) with the camera's yaw. */
-const toBoard = (screen: number, yaw: number) => norm(180 + yaw - screen);
-const toScreen = (board: number, yaw: number) => norm(180 + yaw - board);
+/**
+ * The board's rotation of a direction from a token's front (clockwise),
+ * the token turned `facing`: its front is the board's -z when it's 0.
+ */
+const onBoard = (facing: number, direction: number) => norm(180 + facing - direction);
 /** Degrees as decorations take them (−180–180). */
 const turn = (deg: number) => (deg > 180 ? deg - 360 : deg);
 
@@ -150,9 +152,9 @@ export default defineFeature({
           scene = await api.measure.scene().catch(() => scene);
           return {};
         },
-        panel: (root, { tokenId, camera }) => {
+        panel: (root, { tokenId }) => {
           if (!tokenId) return;
-          const yaw = camera?.yaw ?? 0;
+
           let aura: Aura | null = null;
           let timer: number | null = null;
           const save = () => {
@@ -165,7 +167,7 @@ export default defineFeature({
           };
           /** Changes it (making one if it had none) and shows it. */
           const change = (patch: Partial<Aura>) => {
-            const base = aura ?? { s: "circle" as Shape, c: "a", ...DEFAULTS.circle, a: 53, d: toBoard(0, yaw) };
+            const base = aura ?? { s: "circle" as Shape, c: "a", ...DEFAULTS.circle, a: 53, d: 0 };
             aura = { ...base, ...patch };
             save();
             render();
@@ -236,9 +238,7 @@ export default defineFeature({
                           onClick: () =>
                             change({
                               s: s.id,
-                              ...(a?.s === s.id
-                                ? {}
-                                : { ...DEFAULTS[s.id], d: s.id === "rectangle" ? toBoard(0, yaw) : (a?.d ?? toBoard(0, yaw)) }),
+                              ...(a?.s === s.id ? {} : DEFAULTS[s.id]),
                             }),
                         },
                         h("span", { class: `fig ${s.id}` }),
@@ -286,16 +286,12 @@ export default defineFeature({
                   : null,
                 shape === "cone" || shape === "line"
                   ? section(
-                      "Dirección",
+                      "Dirección (según hacia dónde mira el token)",
                       h(
                         "div",
                         { class: "arrows" },
-                        ...ARROWS.map(([arrow, screen]) =>
-                          screen === null
-                            ? h("span")
-                            : chip(arrow, !!a && Math.round(toScreen(a.d, yaw) / 45) % 8 === screen / 45, () =>
-                                change({ d: toBoard(screen, yaw) }),
-                              ),
+                        ...ARROWS.map(([arrow, direction]) =>
+                          direction === null ? h("span") : chip(arrow, !!a && a.d === direction, () => change({ d: direction })),
                         ),
                       ),
                     )
@@ -359,7 +355,7 @@ export default defineFeature({
                 shape: "cone" as const,
                 radius: r + half,
                 angle: aura.a,
-                rotation: turn(aura.d),
+                rotation: turn(onBoard(token.rotation, aura.d)),
                 ...common,
               }
             : aura.s === "line"
@@ -367,14 +363,14 @@ export default defineFeature({
                   shape: "line" as const,
                   length: r + half,
                   width: w,
-                  rotation: turn(aura.d),
+                  rotation: turn(onBoard(token.rotation, aura.d)),
                   ...common,
                 }
               : {
                   shape: "rectangle" as const,
                   width: r,
                   length: w,
-                  rotation: turn(norm(Math.round(aura.d / 90) * 90)),
+                  rotation: turn(onBoard(token.rotation, 0)),
                   ...common,
                 };
       const key = JSON.stringify(shape);
