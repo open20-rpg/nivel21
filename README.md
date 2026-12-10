@@ -34,6 +34,8 @@ Mira todo lo que hace en **[open20.app/nivel21](https://open20.app/nivel21)**.
 - **Notas**: un panel para tus notas, en el menú de Nivel21.
 - **Pantalla de DM**: tarjetas de consulta (CD, cobertura, CA de objetos…)
   que el GM puede editar y ordenar, en el menú de Nivel21.
+- **Bloquear rotación**, en el menú de Nivel21: la cámara no gira al
+  arrastrar.
 
 ## Instalación
 

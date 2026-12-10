@@ -23,7 +23,9 @@ La barra superior del tablero, `#tabletop-toolbar`:
   Nivel20 solo pliega las suyas (por lista fija); la nuestra se pliega con
   la misma cuenta: el ancho de `.tabletop-hud` menos `.hud-presence`.
 - `aria-expanded` de cada pestaña: cuál está abierta.
-- Íconos de los ítems: la fuente Feather de Nivel20 (`ft-<nombre>`).
+- Íconos de los ítems: los del set del kit (un SVG dentro del `<i>` donde
+  Nivel20 pone su fuente). Los interruptores llevan `aria-pressed`, como
+  Sala › Modo oscuro: Nivel20 les pone la marca.
 
 ## API de extensiones (`extensions.ts`)
 
@@ -38,7 +40,9 @@ bajo ese nombre.
   (`/games/<sistema>/campaigns/<id>-<slug>`).
 - Cámara (`camera.ts`): `camera.get()` y `camera.move({ yaw })`. Nivel20
   guarda el yaw sin normalizar (361,6 después de una vuelta); para
-  enderezar se va al norte más cercano.
+  enderezar se va al norte más cercano. El bloqueo de rotación es
+  `camera.lockRotation()` (se suelta con `release()`): solo frena girar con
+  el mouse o el dedo.
 - Tokens (`tokens.ts`): `tokens.list/get/selected`, los eventos
   `tokens.changed`, `selection.changed` y `token.click` (solo clics nativos
   en tokens seleccionables), y `restrictions.create({ unselectable })`
