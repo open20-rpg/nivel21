@@ -8,8 +8,17 @@ import spells from "./bar/spells/index.ts";
 import cameraMode from "./board/camera-mode/index.ts";
 import centerCameraHere from "./board/center-camera-here/index.ts";
 import straightenCamera from "./board/straighten-camera/index.ts";
+import assignCharacter from "./tokens/assign-character/index.ts";
+import assignPlayer from "./tokens/assign-player/index.ts";
 
-export const FEATURES: readonly FeatureDefinition[] = [spells, straightenCamera, centerCameraHere, cameraMode];
+export const FEATURES: readonly FeatureDefinition[] = [
+  spells,
+  straightenCamera,
+  centerCameraHere,
+  cameraMode,
+  assignPlayer,
+  assignCharacter,
+];
 
 /** The configuration's tabs (a module each), added with its first feature. */
 export const TABS: readonly SettingsTab[] = [
