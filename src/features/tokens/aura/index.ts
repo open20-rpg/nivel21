@@ -117,7 +117,7 @@ const PANEL_CSS = `
 .fig.cone { width: 18px; height: 16px; clip-path: polygon(50% 100%, 0 0, 100% 0); }
 .fig.line { width: 4px; height: 16px; border-radius: 1px; }
 .fig.rectangle { width: 20px; height: 12px; border-radius: 2px; }
-.o20-input.num { width: 52px; flex: none; padding: 2px 6px; height: 24px; text-align: right; }
+.o20-input.num { width: 62px; flex: none; padding: 2px 6px; height: 24px; text-align: right; }
 .dir { display: flex; gap: 12px; align-items: center; }
 .dial { flex: none; width: 104px; height: 104px; cursor: grab; touch-action: none; border-radius: 50%; outline: none; }
 .dial:active { cursor: grabbing; }
@@ -193,38 +193,32 @@ export default defineFeature({
           /** A value of its own (in the scene's units, or degrees), next to the section's title. */
           /**
            * A value of its own (in the scene's units, or degrees), next to the
-           * section's title. ↑/↓ change it a step (Shift: `big` steps), as a
-           * number input; the field keeps the focus.
+           * section's title: a number input (its arrows step 1). It keeps the
+           * focus when the panel redraws.
            */
-          const field = (value: string, label: string, unit: string, step: number, big: number, parse: (text: string) => void) => [
+          const field = (value: number | null, label: string, unit: string, min: number, max: number, set: (value: number) => void) => [
             h("input", {
-              type: "text",
-              inputmode: "decimal",
+              type: "number",
+              step: "any",
+              min,
+              max,
               onFocus: (e: Event) => (e.target as HTMLInputElement).select(),
               class: "o20-input num",
-              value,
+              value: value === null ? "" : String(Math.round(value * 100) / 100),
               "aria-label": label,
-              onChange: (e: Event) => parse((e.target as HTMLInputElement).value.replace(",", ".")),
-              onKeydown: (e: KeyboardEvent) => {
-                const sign = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
-                if (!sign) return;
-                e.preventDefault();
-                const now = Number((e.target as HTMLInputElement).value.replace(",", ".")) || 0;
-                const by = e.shiftKey ? big : step;
-                // To the next whole step, as number inputs do.
-                parse(String((Math.round(now / by) + sign) * by));
-                const again = root.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);
-                again?.focus();
-                again?.select();
+              onChange: (e: Event) => {
+                const number = (e.target as HTMLInputElement).valueAsNumber;
+                if (!(number >= min && number <= max)) return;
+                set(number);
+                root.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)?.focus();
               },
             }),
             h("span", { class: "unit" }, unit),
           ];
           const cellsField = (label: string, cells: number, set: (cells: number) => void) =>
-            field(cells > 0 ? inUnits(cells, scene) : "", label, unitName(scene), scene.unitScale, scene.unitScale * 2, (text) => {
-              const value = Number(text);
-              if (value > 0) set(Math.min(value / scene.unitScale, 26));
-            });
+            field(cells > 0 ? cells * scene.unitScale : null, label, unitName(scene), 0.01, 26 * scene.unitScale, (value) =>
+              set(value / scene.unitScale),
+            );
           const section = (label: string, extra: Node[] | null, ...children: (Node | null)[]) =>
             h("div", null, h("div", { class: "head" }, h("span", { class: "label" }, label), ...(extra ?? [])), ...children);
           const seg = (options: [string, boolean, () => void][]) =>
@@ -395,10 +389,7 @@ export default defineFeature({
                 shape === "cone"
                   ? section(
                       "Apertura",
-                      field(String(a?.a ?? 53), "Apertura en grados", "°", 1, 15, (text) => {
-                        const deg = Number(text);
-                        if (deg >= 1 && deg <= 360) change({ a: deg });
-                      }),
+                      field(a?.a ?? 53, "Apertura en grados", "°", 1, 360, (deg) => change({ a: deg })),
                       seg(ANGLES.map((deg) => [`${deg}°`, a?.a === deg, () => change({ a: deg })])),
                     )
                   : null,
