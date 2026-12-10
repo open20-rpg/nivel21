@@ -61,7 +61,28 @@ function inline(text: string, parent: Node & ParentNode, depth: number, budget: 
   parent.append(text.slice(last));
 }
 
-/** Rich text → a DocumentFragment of text, strong, em, a, br, ul, li and the set's icons. */
+const ROW = /^\s*\|(.*)\|\s*$/;
+const SEPARATOR = /^\s*\|(\s*:?-+:?\s*\|)+\s*$/;
+const cells = (line: string) => (ROW.exec(line)?.[1] ?? "").split("|").map((cell) => cell.trim());
+
+/** "| a | b |" rows → a table; the first is its header when a "| --- |" row follows it. */
+function table(rows: string[], budget: { icons: number }): HTMLTableElement {
+  const el = document.createElement("table");
+  const header = rows.length > 1 && SEPARATOR.test(rows[1] ?? "");
+  rows.forEach((row, i) => {
+    if (header && i === 1) return;
+    const tr = document.createElement("tr");
+    for (const cell of cells(row)) {
+      const td = document.createElement(header && i === 0 ? "th" : "td");
+      inline(cell, td, 0, budget);
+      tr.append(td);
+    }
+    (header && i === 0 ? (el.tHead ?? el.createTHead()) : (el.tBodies[0] ?? el.createTBody())).append(tr);
+  });
+  return el;
+}
+
+/** Rich text → a DocumentFragment of text, strong, em, a, br, ul, li, tables and the set's icons. */
 export function richTextNodes(text: string | null | undefined): DocumentFragment {
   const fragment = document.createDocumentFragment();
   const budget = { icons: MAX_ICONS };
@@ -69,19 +90,33 @@ export function richTextNodes(text: string | null | undefined): DocumentFragment
     .slice(0, MAX_CHARS)
     .split(/\r?\n/);
   let list: HTMLUListElement | null = null;
-  lines.forEach((line, i) => {
+  // The last thing added was a block (a list or a table): no line break after it.
+  let afterBlock = true;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (ROW.test(line)) {
+      const rows: string[] = [];
+      while (i < lines.length && ROW.test(lines[i] ?? "")) rows.push(lines[i++] ?? "");
+      i--;
+      list = null;
+      fragment.append(table(rows, budget));
+      afterBlock = true;
+      continue;
+    }
     const item = /^\s*- (.*)$/.exec(line);
     if (item) {
       if (!list) fragment.append((list = document.createElement("ul")));
       const li = document.createElement("li");
       inline(item[1] ?? "", li, 0, budget);
       list.append(li);
-      return;
+      afterBlock = true;
+      continue;
     }
     list = null;
-    if (i > 0 && !/^\s*- /.test(lines[i - 1] ?? "")) fragment.append(document.createElement("br"));
+    if (!afterBlock) fragment.append(document.createElement("br"));
+    afterBlock = false;
     inline(line, fragment, 0, budget);
-  });
+  }
   return fragment;
 }
 
