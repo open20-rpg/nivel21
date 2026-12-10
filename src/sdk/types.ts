@@ -70,6 +70,8 @@ export interface CameraState {
   orthoHeight: number;
   pivot: BoardPoint;
   rotationLocked: boolean;
+  /** In perspective (3D); false: flat from above (2D). */
+  perspective: boolean;
   straight: boolean;
 }
 
@@ -440,11 +442,17 @@ export interface BoardPointerEvent {
 export interface ContextMenuItem {
   id: string;
   label: string;
+  /** A name from the toolkit's icon set. */
+  icon?: string;
+  /** A picture (a character's portrait…); null: someone without one (their initial is shown). */
+  image?: string | null;
 }
 
 export interface ContextMenuSpec {
   id: string;
   label: string;
+  /** A name from the toolkit's icon set. */
+  icon?: string;
   showOn: "map" | "token" | "always";
   order?: number;
   gmOnly?: boolean;
@@ -470,8 +478,12 @@ export interface ToolbarSpec {
 export interface MenuSpec {
   id: string;
   title: string;
+  /** A name from the toolkit's icon set. */
   icon: string;
   order?: number;
+  /** An on/off item (shown as the VTT shows its own); active: on. */
+  toggle?: boolean;
+  active?: boolean;
 }
 
 /** Named parts of the VTT's page (to hide them or place things by them). */
@@ -830,6 +842,28 @@ export interface ScreenPicture {
   remove(): void;
 }
 
+/**
+ * A flat shape around a token that follows it (not its size or rotation), in
+ * board units (a cell is 1) from the token's center: an aura, a cone…
+ */
+export interface TokenShape {
+  shape: "circle" | "cone" | "rectangle" | "line";
+  /** circle, cone. */
+  radius?: number;
+  /** cone: its opening, degrees. */
+  angle?: number;
+  /** rectangle, line. */
+  width?: number;
+  length?: number;
+  /** Degrees; 0: a cone or a line points to the board's +z. */
+  rotation?: number;
+  offset?: { x: number; z: number };
+  /** #rrggbb */
+  color: string;
+  /** 0–0.6. */
+  opacity: number;
+}
+
 export interface TokenDecal {
   /** Draw every token again (what the feature draws changed). */
   redraw(): void;
@@ -857,9 +891,16 @@ export type ToolEvent =
 
 /* ---------------------------- measurements --------------------------- */
 
+/** How the scene measures: what a cell is worth, as its map's settings say. */
 export interface MeasureScene {
+  /** The unit's name ("pies", "metros"…); null: it measures in cells. */
   units: string | null;
+  /** Units per cell (1 when it measures in cells). */
   unitScale: number;
+  /** A cell's side in board units. */
+  cellSize: number;
+  /** How diagonals count (the VTT's name for it, e.g. "dnd-classic"); null if unknown. */
+  distanceMode: string | null;
 }
 
 export interface Distance {
@@ -911,12 +952,22 @@ export interface DynamicContextMenuSpec extends Omit<ContextMenuSpec, "items"> {
    * async (it's asked as the right button goes down, the menu shows the
    * answer: answer fast); a sync answer is asked again as the menu opens.
    */
-  resolve(context: {
-    tokenId: string | null;
-    point: BoardPoint | null;
-    selection: string[];
-    camera: CameraState | null;
-  }): ContextMenuAnswer | null | Promise<ContextMenuAnswer | null>;
+  resolve(context: ContextMenuContext): ContextMenuAnswer | null | Promise<ContextMenuAnswer | null>;
+  /**
+   * Its submenu is the feature's own (instead of items): drawn in root (themed,
+   * the kit's classes) when the menu opens. close() closes the menu; what it
+   * returns runs when the menu closes.
+   */
+  panel?(root: ShadowRoot, context: ContextMenuContext, close: () => void): (() => void) | void;
+}
+
+/** Where the context menu was opened. */
+export interface ContextMenuContext {
+  tokenId: string | null;
+  point: BoardPoint | null;
+  selection: string[];
+  /** The camera as the menu opens (null without one). */
+  camera: CameraState | null;
 }
 
 export interface ContextMenuAnswer {
@@ -949,24 +1000,21 @@ export interface PanelOptions {
 }
 
 /** An open panel: root is its content (a Shadow DOM root with the kit and the VTT's theme). */
-/** A markdown editor mounted in a feature's root (api.ui.markdownEditor). */
-export interface MarkdownEditorOptions {
+/** A rich text editor mounted in a feature's root (api.ui.richTextEditor): it formats as it's written and keeps rich text. */
+export interface RichTextEditorOptions {
+  /** Rich text. */
   value?: string;
   placeholder?: string;
-  /** Its textarea's accessible name. */
+  /** Its accessible name. */
   label?: string;
-  /** fn(text) after every change. */
+  /** fn(rich text) after every change. */
   onChange?(text: string): void;
-  /** The preview of a text: the feature's nodes (built with its h). */
-  preview?(text: string): Node | Node[];
 }
 
-export interface MarkdownEditor {
+export interface RichTextEditor {
   value(): string;
   setValue(text: string): void;
   focus(): void;
-  /** Measures again (after its box was hidden or resized). */
-  refresh(): void;
   /** Takes it out (it goes on its own when the feature stops). */
   destroy(): void;
 }

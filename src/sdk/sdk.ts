@@ -9,7 +9,7 @@ import { domBridge, scopedStorage } from "./bridge.ts";
 import { Config } from "./config.ts";
 import { createDebugPanel, type Diagnostics } from "./debug.ts";
 import { implementations } from "./implementation.ts";
-import { traced } from "./trace.ts";
+import { traced, tracer } from "./trace.ts";
 import { missingMethods, recentErrors, report } from "./errors.ts";
 import type { FeatureDefinition } from "./feature.ts";
 import { Hooks } from "./hooks.ts";
@@ -18,6 +18,9 @@ import { makeApi, type Services } from "./api.ts";
 import { Settings } from "./settings.ts";
 import type { Env, Modifiers, Off, Page, RollButtonKind, RollHighlight, SettingsTab } from "./types.ts";
 import { notify, theme } from "./ui.ts";
+
+/** localStorage: debug mode is on in this browser (O20.debug()). */
+const DEBUG_MODE = "nivel21.debug-mode";
 
 /** fn() or the fallback when the adapter can't (reported once). */
 function attempt<T>(where: string, fn: () => T, fallback: T): T {
@@ -177,12 +180,33 @@ export async function boot(createAdapter: () => VttAdapter | null, features: rea
     () => vtt.ui.menu.add({ id: "nivel21:config", title: "Configuración", icon: "settings", order: 1 }, () => config.open()),
     () => {},
   );
-  const debugPanel = createDebugPanel(diagnostics);
-  attempt(
-    "adapter.ui.menu.add",
-    () => vtt.ui.menu.add({ id: "nivel21:debug", title: "Debug", icon: "tool", order: 2 }, () => debugPanel.open()),
-    () => {},
-  );
+  // Debug mode: hidden unless turned on from the console (O20.debug()); remembered in this browser.
+  const debugOn = () => globalThis.localStorage?.getItem(DEBUG_MODE) === "1";
+  const debugPanel = createDebugPanel(diagnostics, debugOn);
+  let debugMenu: Off | null = null;
+  const showDebugMenu = () => {
+    debugMenu ??= attempt(
+      "adapter.ui.menu.add",
+      () => vtt.ui.menu.add({ id: "nivel21:debug", title: "Debug", icon: "tool", order: 2 }, () => debugPanel.open()),
+      () => {},
+    );
+  };
+  if (debugOn()) showDebugMenu();
+  else if (tracer.recording) tracer.setRecording(false);
+  const debug = (on = true) => {
+    if (on) {
+      globalThis.localStorage?.setItem(DEBUG_MODE, "1");
+      showDebugMenu();
+      debugPanel.open();
+      return "Modo debug activado: Nivel21 › Debug. Para apagarlo: O20.debug(false)";
+    }
+    globalThis.localStorage?.removeItem(DEBUG_MODE);
+    debugPanel.close();
+    tracer.setRecording(false);
+    debugMenu?.();
+    debugMenu = null;
+    return "Modo debug apagado.";
+  };
 
   Object.defineProperty(window, "O20", {
     value: Object.freeze({
@@ -190,8 +214,8 @@ export async function boot(createAdapter: () => VttAdapter | null, features: rea
       diagnostics,
       /** The extension's base URL (npm run reload uses it). */
       extensionUrl: hello.extensionUrl,
-      /** Opens the debug panel (also Ctrl+Shift+D). */
-      debug: () => debugPanel.open(),
+      /** Turns debug mode on (the panel, in the "Nivel21" menu too) and opens it; debug(false) turns it off. */
+      debug,
       config: () => config.open(),
     }),
   });

@@ -1,12 +1,17 @@
 /*
  * Nivel20 adapter — characters: the combat tracker's rows (tracker.ts) and
  * the character sheets (sheets.ts), as Nivel20 shows them to this user.
+ * Which token is which character: the GM's assignments, in the room data
+ * (roomdata.ts).
  */
 import type { VttAdapter } from "../../sdk/adapter.ts";
-import { notYet, page } from "../../sdk/implementation.ts";
+import { api, notYet, page } from "../../sdk/implementation.ts";
+import type { CharacterRef } from "../../sdk/types.ts";
 import { spellsOf } from "./formats.ts";
+import { metaOf, writeMeta } from "./roomdata.ts";
 import { sheetOf } from "./sheets.ts";
-import { gameSystem, trackerEntry } from "./tracker.ts";
+import { withRoomData } from "./tokens.ts";
+import { gameSystem, selectRow, trackerEntries, trackerEntry } from "./tracker.ts";
 
 // Nivel20's images for each kind of roll (the ones its own bar uses).
 const ROLL_ICONS: Readonly<Record<string, string>> = {
@@ -18,16 +23,39 @@ const ROLL_ICONS: Readonly<Record<string, string>> = {
   damageHurt: "https://nivel20.com/images/34/medium-68ad0ad54f6c5f689bd6bdf4d34eb2f70fff7838.png?1637056503",
 };
 
+/** How a token's character is kept in its shared data (tokens.meta): "character:12:0". */
+const LINK = "char";
+const linkOf = (value: string | undefined): CharacterRef | null => {
+  const [type, id, index] = value?.split(":") ?? [];
+  return (type === "character" || type === "creature") && id ? { type, id, index: Number(index) || 0 } : null;
+};
+
 export const characters: VttAdapter["characters"] = {
-  list: notYet("characters.list"),
+  list: page(["#tracking-rows: sus filas y los datos (jQuery) de sus barras de vida"], async () => trackerEntries()),
   get: page(["#tracking-rows: la fila del personaje y los datos (jQuery) de su barra de vida"], async (ref) => trackerEntry(ref)),
   selected: notYet("characters.selected"),
-  select: notYet("characters.select"),
+  select: page(["#tracking-rows: un clic en la fila del personaje (.selected: la elegida)"], async (ref) => selectRow(ref)),
   isVisible: notYet("characters.isVisible"),
   onChange: notYet("characters.onChange"),
   onInventoryChange: notYet("characters.onInventoryChange"),
-  forTokens: notYet("characters.forTokens"),
-  linkToken: notYet("characters.linkToken"),
+  forTokens: api(["tokens.list()", "data.get(): el personaje de cada token, que asignó el GM"], async (tokenIds) => {
+    // Nivel20 has its own link (a token made from a character), but the API doesn't give it.
+    const sdk = await withRoomData();
+    const out: Record<string, CharacterRef> = {};
+    for (const token of sdk.tokens.list()) {
+      if (tokenIds && !tokenIds.includes(token.id)) continue;
+      const ref = linkOf(metaOf(token.instanceId)[LINK]);
+      // Only characters the user sees in the tracker.
+      if (ref && trackerEntry(ref)) out[token.id] = ref;
+    }
+    return out;
+  }),
+  linkToken: api(["tokens.get()", "data.set() (solo el GM)"], async (tokenId, ref) => {
+    const sdk = await withRoomData();
+    const token = sdk.tokens.get(tokenId);
+    if (!token) return false;
+    return writeMeta(sdk, token.instanceId, LINK, ref ? `${ref.type}:${ref.id}:${ref.index}` : null);
+  }),
   damage: notYet("characters.damage"),
   heal: notYet("characters.heal"),
   setTempHp: notYet("characters.setTempHp"),

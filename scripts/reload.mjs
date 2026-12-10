@@ -18,7 +18,10 @@ function send(url, method, params = {}) {
   });
 }
 
-const tabs = (await (await fetch(`${base}/json/list`)).json()).filter((t) => t.type === "page" && t.url.startsWith("https://nivel20.com/"));
+// A board first: Nivel21 only runs there.
+const tabs = (await (await fetch(`${base}/json/list`)).json())
+  .filter((t) => t.type === "page" && t.url.startsWith("https://nivel20.com/"))
+  .sort((a, b) => Number(b.url.includes("/tabletop/")) - Number(a.url.includes("/tabletop/")));
 if (!tabs.length) throw new Error("no hay ninguna pestaña de Nivel20 abierta");
 const { result } = await send(tabs[0].webSocketDebuggerUrl, "Runtime.evaluate", {
   expression: "window.O20?.extensionUrl ?? null",

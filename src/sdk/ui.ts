@@ -1,6 +1,6 @@
 /*
  * The SDK's own UI, the same on every VTT: themed Shadow DOM roots, dialogs,
- * floating windows (panels), short notices and a plain markdown editor.
+ * floating windows (panels), short notices and a rich text editor.
  *
  * Every root shares one stylesheet: the UI kit (kit.css) plus the VTT's
  * theme (adapter.themeCss(), scoped to :host), and data-theme="dark|light"
@@ -9,8 +9,8 @@
 import { h } from "./dom.ts";
 import { iconSvg } from "./icons.ts";
 import kit from "./kit.css";
-import { richTextNodes } from "./richtext.ts";
-import type { DialogOptions, MarkdownEditor, MarkdownEditorOptions, Off, Panel, PanelOptions, PromptOptions } from "./types.ts";
+import { richTextNodes, richTextOf } from "./richtext.ts";
+import type { DialogOptions, RichTextEditor, RichTextEditorOptions, Off, Panel, PanelOptions, PromptOptions } from "./types.ts";
 
 /* -------------------------------- theme -------------------------------- */
 
@@ -49,6 +49,11 @@ export function themedRoot(host: HTMLElement, css = ""): ShadowRoot {
   host.dataset.theme = dark ? "dark" : "light";
   hosts.add(host);
   return root;
+}
+
+/** A themed root's host that's gone: it no longer follows the theme. */
+export function forgetRoot(host: HTMLElement): void {
+  hosts.delete(host);
 }
 
 /** A fixed layer on top of the page, with its themed root. */
@@ -254,28 +259,210 @@ export function onPressOutside(inside: Node, fn: () => void): Off {
   return () => document.removeEventListener("pointerdown", pressed, true);
 }
 
-/** A textarea with a preview toggle (rich text). */
-export function markdownEditor(parent: HTMLElement, options: MarkdownEditorOptions = {}): MarkdownEditor {
-  const area = h("textarea", { class: "o20-textarea", placeholder: options.placeholder ?? "", "aria-label": options.label ?? "" });
-  area.value = options.value ?? "";
-  area.style.cssText = "width:100%;min-height:160px;box-sizing:border-box";
-  const preview = h("div", { class: "o20-card", hidden: true });
-  const toggle = h("button", { class: "o20-btn o20-small" }, "Vista previa");
-  toggle.addEventListener("click", () => {
-    const showing = preview.hidden;
-    preview.replaceChildren(...(showing ? [options.preview ? options.preview(area.value) : richTextNodes(area.value)].flat() : []));
-    preview.hidden = !showing;
-    area.hidden = showing;
-    toggle.textContent = showing ? "Editar" : "Vista previa";
+/**
+ * A rich text editor that formats as it's written: a block style (text,
+ * title, subtitle, heading), bold, italic, struck, lists, quotes, rules and
+ * links, with their markdown shortcuts as you type ("# ", "- ", "1. ", "> ");
+ * the tables the text has stay editable. It shows richTextNodes() editable
+ * and gives back rich text (richTextOf). Pasting takes only the text.
+ */
+export function richTextEditor(parent: HTMLElement, options: RichTextEditorOptions = {}): RichTextEditor {
+  const area = h("div", {
+    class: "o20-rich",
+    contenteditable: "true",
+    role: "textbox",
+    "aria-multiline": "true",
+    "aria-label": options.label ?? "",
+    "data-placeholder": options.placeholder ?? "",
   });
-  area.addEventListener("input", () => options.onChange?.(area.value));
-  const box = h("div", { class: "o20-stack" }, h("div", { class: "o20-row" }, toggle), area, preview);
+  const load = (text: string) => area.replaceChildren(richTextNodes(text));
+  load(options.value ?? "");
+  const changed = () => options.onChange?.(richTextOf(area));
+  // The selection inside a shadow root is the root's (Chrome) or the document's.
+  const selection = () =>
+    (area.getRootNode() as Document | (ShadowRoot & { getSelection?(): Selection | null })).getSelection?.() ?? document.getSelection();
+  let saved: Range | null = null;
+  const inside = (node: Node | null) => !!node && area.contains(node);
+  /** Brings the text's selection back (a control took the focus). */
+  const restore = () => {
+    area.focus();
+    const sel = selection();
+    if (saved && sel) {
+      sel.removeAllRanges();
+      sel.addRange(saved);
+    }
+  };
+  /** The block the caret is in, up to the area. */
+  const blockAt = (): string => {
+    let node: Node | null = selection()?.anchorNode ?? null;
+    while (node && node !== area) {
+      if (node instanceof Element && /^(H1|H2|H3|BLOCKQUOTE)$/.test(node.tagName)) return node.tagName.toLowerCase();
+      node = node.parentNode;
+    }
+    return "div";
+  };
+
+  const exec = (command: string, value?: string) => {
+    restore();
+    document.execCommand(command, false, value);
+    changed();
+    update();
+  };
+  const buttons: [HTMLButtonElement, string][] = [];
+  const tool = (face: Node, title: string, run: () => void, state?: string) => {
+    const button = h(
+      "button",
+      {
+        type: "button",
+        class: "o20-btn o20-small",
+        title,
+        "aria-label": title,
+        // Keeps the selection in the text.
+        onMousedown: (e: Event) => e.preventDefault(),
+        onClick: run,
+      },
+      face,
+    );
+    if (state) buttons.push([button, state]);
+    return button;
+  };
+  const style = h(
+    "select",
+    {
+      class: "o20-select o20-small",
+      "aria-label": "Estilo",
+      onChange: () => exec("formatBlock", style.value),
+    },
+    h("option", { value: "div" }, "Texto"),
+    h("option", { value: "h1" }, "Título"),
+    h("option", { value: "h2" }, "Subtítulo"),
+    h("option", { value: "h3" }, "Encabezado"),
+  );
+  const link = async () => {
+    const range = saved;
+    const url = await dialogs.prompt("Dirección del enlace", { title: "Enlace", value: "https://", okLabel: "Poner" });
+    saved = range;
+    const href = url?.trim() ?? "";
+    if (!/^https?:\/\/\S+$/.test(href)) return;
+    restore();
+    const sel = selection();
+    // Nothing selected: the address is its text.
+    if (sel?.isCollapsed) {
+      document.execCommand("insertText", false, href);
+      const node = sel.anchorNode;
+      if (node instanceof Text && sel.anchorOffset >= href.length) {
+        const range = document.createRange();
+        range.setStart(node, sel.anchorOffset - href.length);
+        range.setEnd(node, sel.anchorOffset);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+      saved = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+    }
+    exec("createLink", href);
+  };
+  /** The toolbar shows where the caret is. */
+  const update = () => {
+    const block = blockAt();
+    style.value = block === "blockquote" ? "div" : block;
+    for (const [button, state] of buttons)
+      button.classList.toggle("active", state === "blockquote" ? block === "blockquote" : document.queryCommandState(state));
+  };
+  const remember = () => {
+    const sel = selection();
+    if (sel?.rangeCount && inside(sel.anchorNode)) {
+      saved = sel.getRangeAt(0).cloneRange();
+      update();
+    }
+  };
+  for (const type of ["keyup", "mouseup", "focus"]) area.addEventListener(type, remember);
+
+  // Markdown as you type: "# " a title, "## " a subtitle, "### " a heading,
+  // "- " a list, "1. " a numbered one, "> " a quote, at the start of a line.
+  const SHORTCUTS: Record<string, [string, string?]> = {
+    "#": ["formatBlock", "h1"],
+    "##": ["formatBlock", "h2"],
+    "###": ["formatBlock", "h3"],
+    "-": ["insertUnorderedList"],
+    "*": ["insertUnorderedList"],
+    "1.": ["insertOrderedList"],
+    ">": ["formatBlock", "blockquote"],
+  };
+  area.addEventListener("input", (e) => {
+    changed();
+    if (!(e instanceof InputEvent) || e.inputType !== "insertText" || e.data !== " ") return;
+    const sel = selection();
+    const node = sel?.anchorNode;
+    if (!sel || !(node instanceof Text) || !inside(node)) return;
+    const before = node.data.slice(0, sel.anchorOffset).replace(/ /g, " ");
+    const shortcut = SHORTCUTS[before.slice(0, -1)];
+    // Only at a line's start: nothing before it on its line, and not already in a list.
+    const prev = node.previousSibling;
+    if (!shortcut || (prev && !(prev instanceof HTMLBRElement)) || node.parentElement?.closest("li")) return;
+    const range = document.createRange();
+    range.setStart(node, 0);
+    range.setEnd(node, sel.anchorOffset);
+    sel.removeAllRanges();
+    sel.addRange(range);
+    document.execCommand("delete");
+    saved = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+    exec(shortcut[0], shortcut[1]);
+  });
+  area.addEventListener("paste", (e) => {
+    e.preventDefault();
+    document.execCommand("insertText", false, e.clipboardData?.getData("text/plain") ?? "");
+  });
+  // Enter on an empty line of a quote ends it (as lists do).
+  area.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.shiftKey) return;
+    const sel = selection();
+    const anchor = sel?.anchorNode;
+    const quote = (anchor instanceof Element ? anchor : anchor?.parentElement)?.closest("blockquote");
+    if (!sel || !quote || !inside(quote) || quote.textContent?.trim()) return;
+    e.preventDefault();
+    const line = h("div", null, h("br"));
+    quote.replaceWith(line);
+    const range = document.createRange();
+    range.setStart(line, 0);
+    sel.removeAllRanges();
+    sel.addRange(range);
+    changed();
+    update();
+  });
+  // What's typed is the editor's: not the page's shortcuts.
+  for (const type of ["keydown", "keyup", "keypress"]) area.addEventListener(type, (e) => e.stopPropagation());
+
+  const gap = () => h("span", { class: "o20-rich-gap" });
+  const box = h(
+    "div",
+    { class: "o20-rich-editor" },
+    h(
+      "div",
+      { class: "o20-rich-tools" },
+      style,
+      gap(),
+      tool(h("b", null, "B"), "Negrita (Ctrl+B)", () => exec("bold"), "bold"),
+      tool(h("i", null, "I"), "Cursiva (Ctrl+I)", () => exec("italic"), "italic"),
+      tool(h("s", null, "S"), "Tachado", () => exec("strikeThrough"), "strikeThrough"),
+      gap(),
+      tool(iconSvg("list", 14), "Lista", () => exec("insertUnorderedList"), "insertUnorderedList"),
+      tool(h("span", null, "1."), "Lista numerada", () => exec("insertOrderedList"), "insertOrderedList"),
+      tool(h("span", null, "❝"), "Cita", () => exec("formatBlock", blockAt() === "blockquote" ? "div" : "blockquote"), "blockquote"),
+      tool(iconSvg("minus", 14), "Separador", () => exec("insertHorizontalRule")),
+      tool(iconSvg("external-link", 14), "Enlace", () => void link()),
+      gap(),
+      tool(iconSvg("x", 14), "Quitar formato", () => {
+        exec("removeFormat");
+        exec("formatBlock", "div");
+      }),
+    ),
+    area,
+  );
   parent.append(box);
   return {
-    value: () => area.value,
-    setValue: (text) => void (area.value = text),
+    value: () => richTextOf(area),
+    setValue: (text) => load(text),
     focus: () => area.focus(),
-    refresh: () => {},
     destroy: () => box.remove(),
   };
 }

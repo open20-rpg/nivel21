@@ -20,7 +20,7 @@ The adapter never gives a feature what the user can't see.
 - `npm run check` — tsc + Prettier
 - `npm test` — Vitest (includes the adapter contract test)
 
-Debug panel (Nivel21 menu › Debug, Ctrl+Shift+D or `O20.debug()`): every call feature → SDK → adapter → VTT and the events back, call counters, Nivel20's integrity checks and the features' state. Nothing is logged to the console.
+Debug panel, hidden unless debug mode is on (`O20.debug()` in the console turns it on in that browser and adds Nivel21 menu › Debug and Ctrl+Shift+D; `O20.debug(false)` turns it off): every call feature → SDK → adapter → VTT and the events back, call counters, Nivel20's integrity checks and the features' state. Nothing is logged to the console.
 
 ## Git
 

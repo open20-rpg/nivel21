@@ -26,6 +26,7 @@ import type {
   BoardPicture,
   BoardPictureOptions,
   BoardView,
+  TokenShape,
   CameraState,
   Campaign,
   CharacterEntry,
@@ -53,6 +54,7 @@ import type {
   DockOptions,
   DragOptions,
   DynamicContextMenuSpec,
+  ContextMenuContext,
   FormKind,
   FrameOptions,
   InterceptedContent,
@@ -98,6 +100,11 @@ import type {
 } from "./types.ts";
 
 /** One sign of tampering the VTT itself looks for on the page. */
+/** A dynamic context menu entry as the adapter gets it: its panel draws in a host element. */
+export type ContextMenuEntrySpec = Omit<DynamicContextMenuSpec, "panel"> & {
+  panel?(host: HTMLElement, context: ContextMenuContext, close: () => void): (() => void) | void;
+};
+
 export interface IntegritySignal {
   /** The VTT's own name for it ("intrinsic-modified"…). */
   id: string;
@@ -156,13 +163,14 @@ export interface VttAdapter {
 
   ui: {
     /** An entry in the VTT's main menu. */
-    menu: { add(spec: MenuSpec, onClick: () => void): Off };
+    menu: { add(spec: MenuSpec, onClick: () => void): Off; setActive(id: string, active: boolean): void };
     toolbar: {
       add(spec: ToolbarSpec, onClick: (click: ToolbarClick) => void): Off;
       setActive(id: string, active: boolean): void;
     };
     contextMenu: {
-      add(spec: ContextMenuSpec | DynamicContextMenuSpec, onClick: (click: ContextMenuClickEvent) => void): Off;
+      /** A panel gets its host element: the SDK puts the themed root on it. */
+      add(spec: ContextMenuSpec | ContextMenuEntrySpec, onClick: (click: ContextMenuClickEvent) => void): Off;
     };
     region: {
       hide(name: RegionName): Off;
@@ -233,6 +241,8 @@ export interface VttAdapter {
   /** Drawn in the VTT's own scene, only on this client. */
   scene: {
     tokenDecal(id: string, options: TokenDecalOptions | null, draw: TokenDecalDraw): Promise<TokenDecal>;
+    /** Shapes around a token while it's seen (also after the scene reloads), until the Off. */
+    tokenShapes(id: string, tokenId: string, shapes: TokenShape[]): Off;
     boardPicture(id: string, options: BoardPictureOptions | null): Promise<BoardPicture>;
     screenPicture(id: string, options: ScreenPictureOptions | null): Promise<ScreenPicture>;
   };
@@ -240,8 +250,11 @@ export interface VttAdapter {
   camera: {
     get(): Promise<CameraState | null>;
     straighten(): Promise<boolean>;
-    setRotationLock(locked: boolean): Promise<boolean>;
+    /** Stops the user from turning their camera (mouse, touch) until the Off. */
+    lockRotation(): Off;
     setPerspective(on: boolean): Promise<boolean>;
+    /** When this user's camera switches between perspective (3D) and flat (2D). */
+    onModeChange(fn: (event: { perspective: boolean }) => void): Off;
     centerOn(x: number, z: number, everyone: boolean): Promise<boolean>;
   };
 

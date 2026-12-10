@@ -19,6 +19,24 @@ Mira todo lo que hace en **[open20.app/nivel21](https://open20.app/nivel21)**.
   tiradas (ataque, daño, curación) calculadas para cada nivel. Agrúpalos por
   conjuro, por nivel o en una pestaña por nivel, y anuncia en el chat los que
   no tienen tirada.
+- **Acciones estándar** del sistema de juego (D&D 2024, D&D 5e, D&D 3.5,
+  Pathfinder 2, El Resurgir del Dragón) en su carpeta de la pestaña
+  _Acciones_ de la barra.
+- **Menú del clic derecho en el tablero**:
+  - _Enderezar cámara_, cuando la cámara está girada.
+  - Para el GM, _Centrar cámara aquí_: centra la cámara de todos en ese punto.
+  - Para el GM, _Asignar a jugador_: los demás jugadores no pueden
+    seleccionar ese token.
+  - Para el GM, _Asignar a personaje_: un clic en el token selecciona su
+    personaje en el registro de combate.
+  - Para el GM, _Aura_: color, forma (círculo, cono, línea o rectángulo),
+    rango y dirección, en el mismo menú. La ven todos los que usan Nivel21.
+- **Notas**: un panel para tus notas, en el menú de Nivel21.
+- **Pantalla de DM**: tarjetas de consulta (CD, cobertura, CA de objetos…)
+  que el GM puede editar y ordenar, en el menú de Nivel21.
+- **Vista 2D / 3D**, en el menú del clic derecho: cambia la cámara de modo.
+- **Bloquear rotación 2D**, en el menú de Nivel21 (activado de entrada): en
+  2D la cámara se endereza y no gira al arrastrar.
 
 ## Instalación
 

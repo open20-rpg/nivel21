@@ -23,7 +23,80 @@ La barra superior del tablero, `#tabletop-toolbar`:
   Nivel20 solo pliega las suyas (por lista fija); la nuestra se pliega con
   la misma cuenta: el ancho de `.tabletop-hud` menos `.hud-presence`.
 - `aria-expanded` de cada pestaña: cuál está abierta.
-- Íconos de los ítems: la fuente Feather de Nivel20 (`ft-<nombre>`).
+- Íconos de los ítems: los del set del kit (un SVG dentro del `<i>` donde
+  Nivel20 pone su fuente). Los interruptores llevan `aria-pressed`, como
+  Sala › Modo oscuro: Nivel20 les pone la marca.
+
+## API de extensiones (`extensions.ts`)
+
+Una sola sesión de la API v2 (`window.tabletopV2.extensions`, o
+`window.vtt.extensions` en el tablero suelto) con el id `nivel21`, que se
+abre cuando el tablero está listo. El id importa: los datos de sala quedan
+bajo ese nombre.
+
+- Quién es el usuario y quién está conectado (`page.ts`):
+  `context().player` y `players.list()`.
+- La campaña (`page.ts`): `.combat-tracking[data-base-url]`
+  (`/games/<sistema>/campaigns/<id>-<slug>`).
+- Cámara (`camera.ts`): `camera.get()` y `camera.move({ yaw })`. Nivel20
+  guarda el yaw sin normalizar (361,6 después de una vuelta); para
+  enderezar se va al norte más cercano. El bloqueo de rotación es
+  `camera.lockRotation()` (se suelta con `release()`): solo frena girar con
+  el mouse o el dedo. El modo 2D/3D se cambia con `camera.move({ force2D })`;
+  la API no avisa cuándo cambia, así que se observa el `aria-pressed` del
+  botón `.btn-camera-3d` de la barra (Nivel20 lo actualiza también cuando
+  el cambio viene de la API).
+- Tokens (`tokens.ts`): `tokens.list/get/selected`, los eventos
+  `tokens.changed`, `selection.changed` y `token.click` (solo clics nativos
+  en tokens seleccionables), y `restrictions.create({ unselectable })`
+  para que un token no se pueda seleccionar en esta pantalla. Cargar una
+  escena borra las restricciones.
+
+## Datos compartidos de los tokens (`roomdata.ts`)
+
+`tokens.meta` y el personaje de cada token (`characters.linkToken`/
+`forTokens`). La API no deja escribir en los tokens: solo el GM puede
+escribir en los datos de sala (`data.get/set/remove`, `data.changed`), y
+todos los leen.
+
+- Por `instanceId` del token (el del servidor, que no cambia al recargar),
+  repartidos en 4 claves `meta.0`…`meta.3`: cada clave guarda 4 KB como
+  mucho.
+- Viven en la memoria del servidor y se pierden si la sala se cierra o el
+  servidor se reinicia. El navegador del GM guarda una copia de cada clave
+  (`localStorage`, `nivel21:room:<roomId>:<clave>`) y la vuelve a escribir
+  si la sala la perdió.
+- Los lee cualquiera de la sala, vea lo que vea: solo va ahí lo que se le
+  puede decir a un jugador.
+
+## Menú del clic derecho (`contextmenu.ts`)
+
+Nivel20 no tiene menú contextual en el tablero, así que es propio.
+
+- El canvas del tablero, `#application-canvas`: se abre con un clic derecho
+  que no arrastra (Nivel20 gira la cámara arrastrando con el botón
+  derecho) o con un toque largo. El menú del navegador nunca aparece
+  sobre el tablero.
+- Dónde se abrió: `board.tokenAt()` (el token visible bajo el puntero, o
+  ninguno: el mapa) y `board.screenToWorld()`.
+- Seleccionar un personaje (`characters.select`): un clic en su fila del
+  registro de combate, como hace el usuario.
+- Una entrada puede tener su propio submenú (`panel`): un elemento donde el
+  SDK pone la raíz con el tema y la feature dibuja. Las teclas que se
+  escriben ahí no le llegan a los atajos de Nivel20.
+
+## Unidades y formas en los tokens (`measure.ts`, `scene.ts`)
+
+`measure.scene`: `measurements.config()`, lo que dice el mapa en «Tamaño de
+la rejilla» (unidad y cuánto vale una casilla; en blanco, mide en
+casillas) y el tamaño de la casilla en unidades del tablero (la base de
+la grilla).
+
+`scene.tokenShapes`: las decoraciones de la API de extensiones
+(`decorations.create/remove`), locales a este tablero, en unidades del
+tablero. Solo se crean sobre un token visible, y cargar una
+escena las borra: se vuelven a crear cuando el token reaparece en
+`tokens.changed` o cuando cambia el mapa en `board.changed`.
 
 ## Barra de acciones (`bar.ts`)
 

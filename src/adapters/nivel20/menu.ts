@@ -15,6 +15,7 @@
  * .hud-more, .hud-presence, .hud-popover and its section[data-options].
  */
 import type { MenuSpec, Off } from "../../sdk/types.ts";
+import { iconSvg } from "../../sdk/icons.ts";
 import icon from "./nivel21-icon.png";
 
 type Item = MenuSpec & { onClick: () => void };
@@ -65,12 +66,18 @@ function renderItems() {
     .map((item) => {
       const button = document.createElement("button");
       button.type = "button";
+      button.dataset.menuId = `nivel21-${item.id}`;
+      // Where Nivel20 puts its icon font's <i>: the toolkit's icon, its size.
       const i = document.createElement("i");
-      i.className = `ft-${item.icon}`;
       i.setAttribute("aria-hidden", "true");
+      i.style.cssText = "display:inline-flex;align-items:center;justify-content:center";
+      const svg = iconSvg(item.icon, "1em");
+      i.append(svg);
       const span = document.createElement("span");
       span.textContent = item.title;
       button.append(i, span);
+      // A toggle, as Nivel20's own ("Modo oscuro"): aria-pressed.
+      if (item.toggle) button.setAttribute("aria-pressed", String(!!item.active));
       button.addEventListener("click", () => item.onClick());
       return button;
     });
@@ -130,6 +137,14 @@ function uninstall() {
   const more = document.querySelector("#tabletop-toolbar .hud-more");
   const theyFold = !!document.querySelector("#tabletop-toolbar .hud-tab[data-folded]:not(.hud-more)");
   if (more) setAttr(more, "data-folded", !theyFold);
+}
+
+/** A toggle item on or off. */
+export function setMenuActive(id: string, active: boolean): void {
+  const item = items.get(id);
+  if (!item || !item.toggle) return;
+  item.active = active;
+  section?.querySelector(`[data-menu-id="nivel21-${CSS.escape(id)}"]`)?.setAttribute("aria-pressed", String(active));
 }
 
 /** An item of the "Nivel21" menu (only on the board, where Nivel20 has its toolbar). */

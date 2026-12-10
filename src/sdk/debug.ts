@@ -5,7 +5,8 @@
  * (implementation.ts: what could move to the VTT's extensions API) and the
  * state of the features.
  *
- * Opens from the "Nivel21" menu, with Ctrl+Shift+D or O20.debug(). Opening
+ * Hidden unless debug mode is on: O20.debug() in the console turns it on
+ * (and the "Nivel21" menu shows it), O20.debug(false) off. Opening
  * it turns recording on (remembered in this browser until it's turned off
  * here). While it's closed nothing renders; open, it renders at most once
  * per frame, and the integrity tab checks again every 3 s.
@@ -110,7 +111,8 @@ function apiReport(list: Diagnostics["adapter"]): string {
   ].join("\n");
 }
 
-export function createDebugPanel(diagnostics: () => Promise<Diagnostics>) {
+/** enabled(): debug mode is on (the shortcut does nothing otherwise). */
+export function createDebugPanel(diagnostics: () => Promise<Diagnostics>, enabled: () => boolean) {
   let panel: Panel | null = null;
   let tab: Tab = "log";
   let frame: number | null = null;
@@ -499,7 +501,7 @@ export function createDebugPanel(diagnostics: () => Promise<Diagnostics>) {
   addEventListener(
     "keydown",
     (event) => {
-      if (event.ctrlKey && event.shiftKey && !event.altKey && event.key.toLowerCase() === "d") {
+      if (enabled() && event.ctrlKey && event.shiftKey && !event.altKey && event.key.toLowerCase() === "d") {
         event.preventDefault();
         event.stopPropagation();
         toggle();
@@ -507,5 +509,5 @@ export function createDebugPanel(diagnostics: () => Promise<Diagnostics>) {
     },
     true,
   );
-  return { open, toggle };
+  return { open, toggle, close: () => panel?.close() };
 }

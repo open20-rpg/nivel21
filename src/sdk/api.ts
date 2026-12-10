@@ -7,7 +7,7 @@
  * - everything registered is undone when the feature stops (scope.add with
  *   the Off the adapter returns).
  */
-import type { VttAdapter } from "./adapter.ts";
+import type { ContextMenuEntrySpec, VttAdapter } from "./adapter.ts";
 import type { Bar } from "./bar.ts";
 import type { Bridge } from "./bridge.ts";
 import { scopedStorage, type ScopedStorage } from "./bridge.ts";
@@ -36,7 +36,7 @@ import type {
   RollHighlight,
   SettingValue,
 } from "./types.ts";
-import { closePanel, dialogs, markdownEditor, notify, onPressOutside, openPanel, themedRoot } from "./ui.ts";
+import { closePanel, dialogs, forgetRoot, richTextEditor, notify, onPressOutside, openPanel, themedRoot } from "./ui.ts";
 
 /** What the SDK shares between features (sdk.ts builds it). */
 export interface Services {
@@ -210,12 +210,30 @@ export function makeApi(def: FeatureDefinition, scope: Scope, s: Services): Feat
         add: async (spec, onClick) =>
           void keepId(`menu:${pid(spec.id)}`, vtt.ui.menu.add({ ...spec, id: pid(spec.id) }, wrap("menu.onClick", onClick))),
         remove: (id) => dropId(`menu:${pid(id)}`),
+        setActive: (id, active) => vtt.ui.menu.setActive(pid(id), active),
       },
       contextMenu: {
         add: async (spec, onClick) => {
           const id = pid(spec.id);
-          const resolve = "resolve" in spec ? { resolve: wrap("contextMenu.resolve", spec.resolve) } : {};
-          keepId(`context:${id}`, vtt.ui.contextMenu.add({ ...spec, ...resolve, id } as typeof spec, wrap("contextMenu.onClick", onClick)));
+          if (!("resolve" in spec))
+            return void keepId(`context:${id}`, vtt.ui.contextMenu.add({ ...spec, id }, wrap("contextMenu.onClick", onClick)));
+          const draw = spec.panel && wrap("contextMenu.panel", spec.panel);
+          const panel: ContextMenuEntrySpec["panel"] = draw
+            ? (host, context, close) => {
+                const cleanup = draw(themedRoot(host), context, close);
+                return () => {
+                  forgetRoot(host);
+                  if (typeof cleanup === "function") wrap("contextMenu.panel.close", cleanup)();
+                };
+              }
+            : undefined;
+          keepId(
+            `context:${id}`,
+            vtt.ui.contextMenu.add(
+              { ...spec, id, resolve: wrap("contextMenu.resolve", spec.resolve), panel },
+              wrap("contextMenu.onClick", onClick),
+            ),
+          );
         },
         remove: (id) => dropId(`context:${pid(id)}`),
       },
@@ -263,7 +281,7 @@ export function makeApi(def: FeatureDefinition, scope: Scope, s: Services): Feat
       h,
       richText: (text) => richTextNodes(text),
       onPressOutside: (inside, fn) => keep(onPressOutside(inside, wrap("onPressOutside", fn))),
-      markdownEditor: (parent, options) => markdownEditor(parent, options),
+      richTextEditor: (parent, options) => richTextEditor(parent, options),
     },
 
     vtt: { openContent: (url, options) => vtt.ui.openContent(String(url), options?.title ?? null) },
@@ -318,6 +336,10 @@ export function makeApi(def: FeatureDefinition, scope: Scope, s: Services): Feat
         keepId(`decal:${id}`, () => decal.remove());
         return { redraw: () => decal.redraw(), remove: () => dropId(`decal:${id}`) };
       },
+      tokenShapes: (id, tokenId, shapes) => {
+        if (shapes.length) keepId(`shapes:${id}:${tokenId}`, vtt.scene.tokenShapes(pid(id), tokenId, shapes));
+        else dropId(`shapes:${id}:${tokenId}`);
+      },
       boardPicture: async (id, options) => {
         const picture = await vtt.scene.boardPicture(pid(id), options ?? null);
         keepId(`board-picture:${id}`, () => picture.remove());
@@ -342,8 +364,13 @@ export function makeApi(def: FeatureDefinition, scope: Scope, s: Services): Feat
     camera: {
       get: () => vtt.camera.get(),
       straighten: () => vtt.camera.straighten(),
-      setRotationLock: (locked) => vtt.camera.setRotationLock(locked),
+      setRotationLock: async (locked) => {
+        if (locked) keepId(`rotation-lock:${owner}`, vtt.camera.lockRotation());
+        else dropId(`rotation-lock:${owner}`);
+        return true;
+      },
       setPerspective: (on) => vtt.camera.setPerspective(on),
+      onModeChange: (fn) => keep(vtt.camera.onModeChange(wrap("camera.onModeChange", fn))),
       centerOn: (x, z, options) => vtt.camera.centerOn(x, z, !!options?.everyone),
     },
 
