@@ -98,25 +98,43 @@ function parse(value: string | undefined): Aura | null {
 const CELLS: MeasureScene = { units: null, unitScale: 1, cellSize: 1, distanceMode: null };
 
 const PANEL_CSS = `
-.aura { display: grid; gap: 10px; padding: 10px; width: 236px; font-size: 13px; }
-.label { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; opacity: .65; margin-bottom: 4px; }
-.row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.swatch { width: 22px; height: 22px; border-radius: 5px; border: 1px solid rgba(127,127,127,.6); cursor: pointer; padding: 0; }
-.swatch.on { outline: 2px solid var(--o20-accent); outline-offset: 1px; }
-.chip { min-width: 0; padding: 3px 7px; border-radius: 5px; border: 1px solid var(--o20-border); background: transparent; color: inherit;
-  font: inherit; cursor: pointer; }
-.chip:hover { background: var(--o20-surface-2); }
-.chip.on { background: var(--o20-accent); border-color: var(--o20-accent); color: #fff; }
-.shape { display: grid; place-items: center; width: 50px; height: 34px; padding: 0; }
-.fig { background: currentColor; opacity: .85; }
-.fig.circle { width: 18px; height: 18px; border-radius: 50%; }
-.fig.cone { width: 22px; height: 20px; clip-path: polygon(50% 100%, 0 0, 100% 0); }
-.fig.line { width: 5px; height: 22px; border-radius: 1px; }
-.fig.rectangle { width: 24px; height: 14px; border-radius: 2px; }
-.o20-input.num { width: 64px; flex: none; padding: 3px 5px; }
-.arrows { display: grid; grid-template-columns: repeat(3, 28px); gap: 3px; }
-.arrows .chip { padding: 2px 0; }
-.remove { justify-self: start; }
+.aura { display: grid; gap: 12px; padding: 12px; width: 244px; font-size: 13px; }
+.head { display: flex; align-items: center; gap: 6px; min-height: 24px; margin-bottom: 6px; }
+.label { flex: 1; font-size: 12px; font-weight: 600; color: var(--o20-muted); }
+.unit { color: var(--o20-muted); font-size: 12px; }
+.swatches { display: flex; justify-content: space-between; }
+.swatch { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(127,127,127,.55); cursor: pointer; padding: 0;
+  transition: transform .1s; }
+.swatch:hover { transform: scale(1.12); }
+.swatch.on { box-shadow: 0 0 0 2px var(--o20-bg), 0 0 0 4px var(--o20-fg); }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--o20-border);
+  border-radius: var(--o20-radius-sm); overflow: hidden; }
+.seg > button { border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 5px 0; }
+.seg > button + button { border-left: 1px solid var(--o20-border); }
+.seg > button:hover { background: var(--o20-surface-2); }
+.seg > button.on { background: var(--o20-accent); color: var(--o20-accent-fg); }
+.seg > button.shape { display: grid; justify-items: center; gap: 4px; padding: 7px 0 5px; font-size: 11px; }
+.fig { display: block; background: currentColor; opacity: .9; }
+.fig.circle { width: 16px; height: 16px; border-radius: 50%; }
+.fig.cone { width: 18px; height: 16px; clip-path: polygon(50% 100%, 0 0, 100% 0); }
+.fig.line { width: 4px; height: 16px; border-radius: 1px; }
+.fig.rectangle { width: 20px; height: 12px; border-radius: 2px; }
+.o20-input.num { width: 52px; flex: none; padding: 2px 6px; height: 24px; text-align: right; }
+.dir { display: flex; gap: 12px; align-items: center; }
+.rose { display: grid; grid-template-columns: repeat(3, 26px); grid-template-rows: repeat(3, 26px); gap: 2px; flex: none; }
+.rose button { border: 0; border-radius: 50%; background: transparent; color: var(--o20-muted); cursor: pointer;
+  font: 14px/1 system-ui, sans-serif; padding: 0; }
+.rose button:hover { background: var(--o20-surface-2); color: var(--o20-fg); }
+.rose button.on { background: var(--o20-accent); color: var(--o20-accent-fg); }
+.token { place-self: center; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--o20-fg); opacity: .6;
+  position: relative; }
+.token::after { content: ""; position: absolute; left: 50%; top: -6px; width: 2px; height: 5px; margin-left: -1px; background: var(--o20-fg); }
+.hint { font-size: 12px; color: var(--o20-muted); line-height: 1.35; }
+.foot { border-top: 1px solid var(--o20-border); padding-top: 8px; margin-top: -2px; }
+.remove { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--o20-danger);
+  font: inherit; cursor: pointer; padding: 4px 6px; margin-left: -6px; border-radius: var(--o20-radius-sm); }
+.remove:hover { background: var(--o20-surface-2); }
+.empty { font-size: 12px; color: var(--o20-muted); }
 `;
 
 export default defineFeature({
@@ -173,29 +191,31 @@ export default defineFeature({
             save();
             render();
           };
-          const chip = (label: string, on: boolean, onClick: () => void, title?: string) =>
-            h("button", { type: "button", class: on ? "chip on" : "chip", title: title ?? null, onClick }, label);
-          const number = (cells: number, set: (cells: number) => void) =>
+          /** A value of its own (in the scene's units, or degrees), next to the section's title. */
+          const field = (value: string, label: string, unit: string, parse: (text: string) => void) => [
             h("input", {
               type: "text",
               inputmode: "decimal",
               onFocus: (e: Event) => (e.target as HTMLInputElement).select(),
               class: "o20-input num",
-              value: cells > 0 ? inUnits(cells, scene) : "",
-              "aria-label": unitName(scene),
-              onChange: (e: Event) => {
-                const value = Number((e.target as HTMLInputElement).value.replace(",", "."));
-                if (value > 0) set(Math.min(value / scene.unitScale, 26));
-              },
+              value,
+              "aria-label": label,
+              onChange: (e: Event) => parse((e.target as HTMLInputElement).value.replace(",", ".")),
+            }),
+            h("span", { class: "unit" }, unit),
+          ];
+          const cellsField = (label: string, cells: number, set: (cells: number) => void) =>
+            field(cells > 0 ? inUnits(cells, scene) : "", label, unitName(scene), (text) => {
+              const value = Number(text);
+              if (value > 0) set(Math.min(value / scene.unitScale, 26));
             });
-          const section = (label: string, ...children: (Node | null)[]) => h("div", null, h("div", { class: "label" }, label), ...children);
-          const ranges = (current: number, set: (cells: number) => void) =>
+          const section = (label: string, extra: Node[] | null, ...children: (Node | null)[]) =>
+            h("div", null, h("div", { class: "head" }, h("span", { class: "label" }, label), ...(extra ?? [])), ...children);
+          const seg = (options: [string, boolean, () => void][]) =>
             h(
               "div",
-              { class: "row" },
-              ...RANGES.map((cells) => chip(inUnits(cells, scene), current === cells, () => set(cells))),
-              number(current, set),
-              h("span", null, unitName(scene)),
+              { class: "seg" },
+              ...options.map(([label, on, onClick]) => h("button", { type: "button", class: on ? "on" : undefined, onClick }, label)),
             );
           const box = h("div", { class: "aura" });
           root.append(h("style", null, PANEL_CSS), box);
@@ -203,14 +223,17 @@ export default defineFeature({
           const render = () => {
             const a = aura;
             const shape = a?.s ?? "circle";
-            const rangeLabel = shape === "circle" ? "Radio (desde el borde)" : shape === "rectangle" ? "Ancho" : "Largo";
+            const rangeLabel = shape === "circle" ? "Radio desde el borde" : shape === "rectangle" ? "Ancho" : "Largo";
+            const range = a?.r ?? -1;
             box.replaceChildren(
               ...[
+                a ? null : h("div", { class: "empty" }, "Elegí un color, una forma o un rango para ponerle un aura."),
                 section(
                   "Color",
+                  null,
                   h(
                     "div",
-                    { class: "row" },
+                    { class: "swatches" },
                     ...Object.entries(COLORS).map(([id, c]) =>
                       h("button", {
                         type: "button",
@@ -225,93 +248,95 @@ export default defineFeature({
                 ),
                 section(
                   "Forma",
+                  null,
                   h(
                     "div",
-                    { class: "row" },
+                    { class: "seg" },
                     ...SHAPES.map((s) =>
                       h(
                         "button",
                         {
                           type: "button",
-                          class: a && shape === s.id ? "chip shape on" : "chip shape",
+                          class: a && shape === s.id ? "shape on" : "shape",
                           title: s.label,
-                          "aria-label": s.label,
-                          onClick: () =>
-                            change({
-                              s: s.id,
-                              ...(a?.s === s.id ? {} : DEFAULTS[s.id]),
-                            }),
+                          onClick: () => change({ s: s.id, ...(a?.s === s.id ? {} : DEFAULTS[s.id]) }),
                         },
                         h("span", { class: `fig ${s.id}` }),
+                        s.id === "rectangle" ? "Rect." : s.label,
                       ),
                     ),
                   ),
                 ),
                 section(
                   rangeLabel,
-                  ranges(a?.r ?? -1, (r) => change({ r })),
+                  cellsField(rangeLabel, range, (r) => change({ r })),
+                  seg(RANGES.map((cells) => [inUnits(cells, scene), range === cells, () => change({ r: cells })])),
                 ),
                 shape === "line" || shape === "rectangle"
                   ? section(
                       shape === "line" ? "Ancho" : "Largo",
-                      h(
-                        "div",
-                        { class: "row" },
-                        number(a?.w ?? DEFAULTS[shape].w, (w) => change({ w })),
-                        h("span", null, unitName(scene)),
-                      ),
+                      cellsField(shape === "line" ? "Ancho" : "Largo", a?.w ?? DEFAULTS[shape].w, (w) => change({ w })),
                     )
                   : null,
                 shape === "cone"
                   ? section(
                       "Apertura",
-                      h(
-                        "div",
-                        { class: "row" },
-                        ...ANGLES.map((deg) => chip(`${deg}°`, a?.a === deg, () => change({ a: deg }))),
-                        h("input", {
-                          type: "text",
-                          inputmode: "numeric",
-                          onFocus: (e: Event) => (e.target as HTMLInputElement).select(),
-                          class: "o20-input num",
-                          value: String(a?.a ?? 53),
-                          "aria-label": "Grados",
-                          onChange: (e: Event) => {
-                            const deg = Number((e.target as HTMLInputElement).value);
-                            if (deg >= 1 && deg <= 360) change({ a: deg });
-                          },
-                        }),
-                        h("span", null, "°"),
-                      ),
+                      field(String(a?.a ?? 53), "Apertura en grados", "°", (text) => {
+                        const deg = Number(text);
+                        if (deg >= 1 && deg <= 360) change({ a: deg });
+                      }),
+                      seg(ANGLES.map((deg) => [`${deg}°`, a?.a === deg, () => change({ a: deg })])),
                     )
                   : null,
                 shape === "cone" || shape === "line"
                   ? section(
-                      "Dirección (según hacia dónde mira el token)",
+                      "Dirección",
+                      null,
                       h(
                         "div",
-                        { class: "arrows" },
-                        ...ARROWS.map(([arrow, direction]) =>
-                          direction === null ? h("span") : chip(arrow, !!a && a.d === direction, () => change({ d: direction })),
+                        { class: "dir" },
+                        h(
+                          "div",
+                          { class: "rose" },
+                          ...ARROWS.map(([arrow, direction]) =>
+                            direction === null
+                              ? h("span", { class: "token", title: "El token: la rayita es su frente" })
+                              : h(
+                                  "button",
+                                  {
+                                    type: "button",
+                                    class: a && a.d === direction ? "on" : undefined,
+                                    "aria-label": `Hacia ${arrow}`,
+                                    onClick: () => change({ d: direction }),
+                                  },
+                                  arrow,
+                                ),
+                          ),
                         ),
+                        h("div", { class: "hint" }, "Según hacia dónde mira el token: ↑ es su frente, y gira con él."),
                       ),
                     )
                   : null,
                 a
                   ? h(
-                      "button",
-                      {
-                        type: "button",
-                        class: "o20-btn danger remove",
-                        onClick: () => {
-                          aura = null;
-                          save();
-                          render();
+                      "div",
+                      { class: "foot" },
+                      h(
+                        "button",
+                        {
+                          type: "button",
+                          class: "remove",
+                          onClick: () => {
+                            aura = null;
+                            save();
+                            render();
+                          },
                         },
-                      },
-                      "Quitar aura",
+                        api.ui.icon("trash-2", 14),
+                        "Quitar aura",
+                      ),
                     )
-                  : h("div", { class: "o20-muted" }, "Elige un color, una forma o un rango para ponerla."),
+                  : null,
               ].filter((node) => node !== null),
             );
           };
