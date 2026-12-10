@@ -33,10 +33,14 @@ const LONG_PRESS_MS = 500;
 const LONG_PRESS_MAX_MOVE = 10;
 /** How long the menu waits for the features' answers (ms). */
 const RESOLVE_WAIT = 300;
+/** How long the pointer rests on an item before its submenu replaces the open one (ms). */
+const HOVER_SWITCH = 150;
 
 const entries = new Map<string, Entry>();
 let menu: HTMLElement | null = null;
 let installed: (() => void) | null = null;
+/** Counts the menus being opened: only the last one shows. */
+let opening = 0;
 
 const CSS_TEXT = `
 .n21-ctx { --bg: rgba(252,252,251,.98); --border: rgba(0,0,0,.14); --fg: #1f2023; --hover: rgba(0,0,0,.07); --muted: rgba(0,0,0,.45);
@@ -52,16 +56,18 @@ body.darkmode--activated .n21-ctx { --bg: rgba(16,16,18,.96); --border: rgba(255
 .n21-ctx-checks > .n21-ctx-item > .n21-ctx-check { display: block; }
 .n21-ctx-label { flex: 1; }
 .n21-ctx-caret { flex: none; font-weight: bold; }
-.n21-ctx .n21-ctx-sub { position: absolute; left: 100%; top: -7px; margin-left: 4px; max-height: 60vh; overflow-y: auto;
-  visibility: hidden; opacity: 0; transition: visibility 0s linear .25s, opacity 0s linear .25s; }
+.n21-ctx .n21-ctx-sub { display: none; position: absolute; left: 100%; top: -7px; margin-left: 4px; max-height: 60vh; overflow-y: auto; }
 .n21-ctx .n21-ctx-sub.n21-ctx-left { left: auto; right: 100%; margin: 0 4px 0 0; }
 .n21-ctx .n21-ctx-sub.n21-ctx-up { top: auto; bottom: -7px; }
-.n21-ctx-wrap:hover > .n21-ctx-sub, .n21-ctx-wrap.n21-ctx-open > .n21-ctx-sub { visibility: visible; opacity: 1; transition-delay: .12s; }
+.n21-ctx-wrap.n21-ctx-open > .n21-ctx-sub { display: block; }
+.n21-ctx-wrap.n21-ctx-open > .n21-ctx-item { background: var(--hover); }
 `;
 
 const boardCanvas = () => document.getElementById("application-canvas");
 
+/** Closes the menu, and any still being opened. */
 function close() {
+  opening++;
   menu?.remove();
   menu = null;
 }
@@ -133,6 +139,7 @@ async function resolveAll(context: Context): Promise<{ entry: Entry; items: Item
 }
 
 async function openAt(clientX: number, clientY: number): Promise<boolean> {
+  const attempt = ++opening;
   const canvas = boardCanvas();
   if (!canvas || !entries.size) return false;
   const sdk = await extensions();
@@ -146,6 +153,8 @@ async function openAt(clientX: number, clientY: number): Promise<boolean> {
     camera: await camera.get().catch(() => null),
   };
   const shown = await resolveAll(context);
+  // Only the last one opened shows (two right clicks in a row: the menu is built asynchronously).
+  if (attempt !== opening) return false;
   close();
   if (!shown.length) return false;
 
@@ -156,11 +165,32 @@ async function openAt(clientX: number, clientY: number): Promise<boolean> {
     close();
     entry.onClick({ id: entry.spec.id, itemId, point: context.point, tokenId: context.tokenId, selection: context.selection });
   };
+  // One submenu open at a time. Hovering an item switches to it after a moment, so crossing another
+  // item on the way to an open submenu doesn't switch; leaving the items keeps the open one.
+  let switching: number | null = null;
+  const openOnly = (wrap: HTMLElement | null) => {
+    if (switching !== null) clearTimeout(switching);
+    switching = null;
+    for (const other of root.querySelectorAll(".n21-ctx-open")) if (other !== wrap) other.classList.remove("n21-ctx-open");
+    const sub = wrap?.querySelector<HTMLElement>(":scope > .n21-ctx-sub");
+    if (!wrap || !sub) return;
+    wrap.classList.add("n21-ctx-open");
+    place(sub);
+  };
   for (const { entry, items } of shown) {
     const wrap = document.createElement("div");
     wrap.className = "n21-ctx-wrap";
     const top = button(entry.spec.label, { submenu: items !== null });
     wrap.append(top);
+    top.addEventListener("mouseenter", () => {
+      if (wrap.classList.contains("n21-ctx-open")) return;
+      if (switching !== null) clearTimeout(switching);
+      switching = window.setTimeout(() => openOnly(wrap), HOVER_SWITCH);
+    });
+    top.addEventListener("mouseleave", () => {
+      if (switching !== null) clearTimeout(switching);
+      switching = null;
+    });
     if (items === null) {
       top.addEventListener("click", () => click(entry, null));
     } else {
@@ -175,13 +205,8 @@ async function openAt(clientX: number, clientY: number): Promise<boolean> {
         sub.append(el);
       }
       wrap.append(sub);
-      wrap.addEventListener("mouseenter", () => place(sub));
-      // Touch has no hover: a tap opens it.
-      top.addEventListener("click", () => {
-        for (const other of root.querySelectorAll(".n21-ctx-open")) if (other !== wrap) other.classList.remove("n21-ctx-open");
-        wrap.classList.toggle("n21-ctx-open");
-        place(sub);
-      });
+      // A click (a tap: touch has no hover) opens it right away.
+      top.addEventListener("click", () => openOnly(wrap));
     }
     root.append(wrap);
   }
