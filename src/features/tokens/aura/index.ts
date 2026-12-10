@@ -58,7 +58,7 @@ const KEY_STEP = 45;
 
 const COMPASS = ["Norte", "Noreste", "Este", "Sureste", "Sur", "Suroeste", "Oeste", "Noroeste"];
 /** A direction from the map's north, in words. */
-const directionName = (d: number) => (d % 45 === 0 ? COMPASS[d / 45]! : `${d}° desde el norte`);
+const directionName = (d: number) => (d % 45 === 0 ? COMPASS[d / 45]! : `${d}°`);
 
 /** Cells in the scene's units, as a number to show ("7,5"). */
 const inUnits = (cells: number, scene: MeasureScene) => String(Math.round(cells * scene.unitScale * 100) / 100).replace(".", ",");
@@ -127,7 +127,7 @@ const PANEL_CSS = `
 .dial .body { fill: var(--o20-bg); stroke: var(--o20-fg); stroke-width: 2; opacity: .8; }
 .dial .north { fill: var(--o20-muted); font: 600 9px system-ui, sans-serif; text-anchor: middle; }
 .dial .knob { fill: var(--o20-accent); stroke: var(--o20-fg); stroke-width: 1.5; }
-.angle { font-size: 14px; font-weight: 600; }
+.angle { font-size: 14px; font-weight: 600; white-space: nowrap; }
 .hint { font-size: 12px; color: var(--o20-muted); line-height: 1.35; }
 .foot { border-top: 1px solid var(--o20-border); padding-top: 8px; margin-top: -2px; }
 .remove { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--o20-danger);
