@@ -1,6 +1,6 @@
 /* Nivel20 adapter — camera: the user's own view, through the extensions API. */
 import type { VttAdapter } from "../../sdk/adapter.ts";
-import { api } from "../../sdk/implementation.ts";
+import { api, page } from "../../sdk/implementation.ts";
 import type { CameraState } from "../../sdk/types.ts";
 import { extensions, type ExtensionCamera } from "./extensions.ts";
 
@@ -51,6 +51,20 @@ export const camera: VttAdapter["camera"] = {
   setPerspective: api(["camera.move({ force2D })"], async (on) => {
     (await extensions()).camera.move({ force2D: !on });
     return true;
+  }),
+  onModeChange: page(["#tabletop-toolbar .btn-camera-3d[aria-pressed]: Nivel20 lo marca en 3D (también si cambia por la API)"], (fn) => {
+    const toolbar = document.getElementById("tabletop-toolbar");
+    if (!toolbar) return () => {};
+    const read = () => toolbar.querySelector(".btn-camera-3d")?.getAttribute("aria-pressed");
+    let last = read();
+    const observer = new MutationObserver(() => {
+      const now = read();
+      if (now == null || now === last) return;
+      last = now;
+      fn({ perspective: now === "true" });
+    });
+    observer.observe(toolbar, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-pressed"] });
+    return () => observer.disconnect();
   }),
   centerOn: api(["camera.get()", "camera.move({ pivotPoint })", "camera.share() (solo el GM)"], async (x, z, everyone) => {
     const sdk = await extensions();

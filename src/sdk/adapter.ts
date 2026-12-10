@@ -253,6 +253,8 @@ export interface VttAdapter {
     /** Stops the user from turning their camera (mouse, touch) until the Off. */
     lockRotation(): Off;
     setPerspective(on: boolean): Promise<boolean>;
+    /** When this user's camera switches between perspective (3D) and flat (2D). */
+    onModeChange(fn: (event: { perspective: boolean }) => void): Off;
     centerOn(x: number, z: number, everyone: boolean): Promise<boolean>;
   };
 

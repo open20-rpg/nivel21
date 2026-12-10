@@ -42,7 +42,10 @@ bajo ese nombre.
   guarda el yaw sin normalizar (361,6 después de una vuelta); para
   enderezar se va al norte más cercano. El bloqueo de rotación es
   `camera.lockRotation()` (se suelta con `release()`): solo frena girar con
-  el mouse o el dedo.
+  el mouse o el dedo. El modo 2D/3D se cambia con `camera.move({ force2D })`;
+  la API no avisa cuándo cambia, así que se observa el `aria-pressed` del
+  botón `.btn-camera-3d` de la barra (Nivel20 lo actualiza también cuando
+  el cambio viene de la API).
 - Tokens (`tokens.ts`): `tokens.list/get/selected`, los eventos
   `tokens.changed`, `selection.changed` y `token.click` (solo clics nativos
   en tokens seleccionables), y `restrictions.create({ unselectable })`

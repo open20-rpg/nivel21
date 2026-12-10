@@ -342,6 +342,8 @@ export interface FeatureApi {
     setRotationLock(locked: boolean): Promise<boolean>;
     /** This user's camera in perspective (3D) or flat from above (2D); false if the VTT has no such mode. */
     setPerspective(on: boolean): Promise<boolean>;
+    /** When this user's camera switches between perspective (3D) and flat (2D). */
+    onModeChange(fn: (event: { perspective: boolean }) => void): Off;
     /** This user's camera (or everyone's, GM only) to a board point. */
     centerOn(x: number, z: number, options?: { everyone?: boolean }): Promise<boolean>;
   };

@@ -370,6 +370,7 @@ export function makeApi(def: FeatureDefinition, scope: Scope, s: Services): Feat
         return true;
       },
       setPerspective: (on) => vtt.camera.setPerspective(on),
+      onModeChange: (fn) => keep(vtt.camera.onModeChange(wrap("camera.onModeChange", fn))),
       centerOn: (x, z, options) => vtt.camera.centerOn(x, z, !!options?.everyone),
     },
 

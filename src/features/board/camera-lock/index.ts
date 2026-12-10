@@ -1,7 +1,8 @@
-// "Bloquear rotación de cámara" in the Nivel21 menu: an on/off item, like
-// Nivel20's "Modo oscuro". While it's on, dragging (mouse or touch) doesn't
-// turn this user's camera; moving and zooming still work. Remembered in
-// this browser.
+// "Bloquear rotación 2D" in the Nivel21 menu: an on/off item, like Nivel20's
+// "Modo oscuro" (on unless the user turned it off). While it's on and the
+// camera is in 2D, dragging (mouse or touch) doesn't turn it, and entering
+// 2D straightens it; moving and zooming still work, and 3D turns freely.
+// Remembered in this browser.
 import { defineFeature } from "../../../sdk/feature.ts";
 
 export default defineFeature({
@@ -10,8 +11,9 @@ export default defineFeature({
     {
       name: "camera-lock",
       type: "boolean",
-      label: "Bloquear rotación de cámara",
-      description: "*Bloquear rotación de cámara* en el menú de Nivel21: mientras está activo, la cámara no gira al arrastrar.",
+      label: "Bloquear rotación 2D",
+      description:
+        "*Bloquear rotación 2D* en el menú de Nivel21: mientras está activo, en 2D la cámara queda derecha y no gira al arrastrar.",
       tab: "tablero",
       section: "Cámara",
       feature: true,
@@ -19,16 +21,30 @@ export default defineFeature({
     },
   ],
   async start(api) {
-    let locked = (await api.storage.get<boolean>("locked")) === true;
-    const apply = async () => {
-      await api.camera.setRotationLock(locked);
-      api.ui.menu.setActive("lock", locked);
+    let enabled = (await api.storage.get<boolean>("locked2d")) !== false;
+    let flat = false;
+    let locked = false;
+
+    // Locked while on and in 2D; straight when it starts being so.
+    const update = async (entered: boolean) => {
+      const lock = enabled && flat;
+      if (lock && entered) void api.camera.straighten();
+      if (lock !== locked) await api.camera.setRotationLock((locked = lock));
     };
-    await api.ui.menu.add({ id: "lock", title: "Bloquear rotación", icon: "lock", order: 30, toggle: true, active: locked }, () => {
-      locked = !locked;
-      void api.storage.set("locked", locked);
-      void apply();
+
+    await api.ui.menu.add({ id: "lock", title: "Bloquear rotación 2D", icon: "lock", order: 30, toggle: true, active: enabled }, () => {
+      enabled = !enabled;
+      void api.storage.set("locked2d", enabled);
+      api.ui.menu.setActive("lock", enabled);
+      void update(true);
     });
-    await apply();
+
+    const camera = await api.camera.get();
+    flat = !!camera && !camera.perspective;
+    await update(true);
+    api.camera.onModeChange(({ perspective }) => {
+      flat = !perspective;
+      void update(flat);
+    });
   },
 });
