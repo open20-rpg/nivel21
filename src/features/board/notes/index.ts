@@ -27,7 +27,7 @@ export default defineFeature({
     }
 
     await api.ui.menu.add({ id: "open", title: "Notas", icon: "notes", order: 20 }, async () => {
-      const panel = await api.ui.panel.open({ id: "notes", title: "Notas", icon: "notes", width: 380, height: 360 });
+      const panel = await api.ui.panel.open({ id: "notes", title: "Notas", icon: "notes", width: 450, height: 380 });
       if (!panel.created) return;
       // The editor fills the panel.
       const box = api.ui.h("div", {
