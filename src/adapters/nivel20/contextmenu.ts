@@ -48,7 +48,8 @@ body.darkmode--activated .n21-ctx { --bg: rgba(16,16,18,.96); --border: rgba(255
   padding: 8px 10px; border-radius: 6px; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
 .n21-ctx-item:hover, .n21-ctx-item:focus-visible { background: var(--hover); outline: none; }
 .n21-ctx-item[aria-disabled="true"] { color: var(--muted); cursor: default; background: transparent; }
-.n21-ctx-check { width: 1em; flex: none; text-align: center; }
+.n21-ctx-check { display: none; width: 1em; flex: none; text-align: center; }
+.n21-ctx-checks > .n21-ctx-item > .n21-ctx-check { display: block; }
 .n21-ctx-label { flex: 1; }
 .n21-ctx-caret { flex: none; font-weight: bold; }
 .n21-ctx .n21-ctx-sub { position: absolute; left: 100%; top: -7px; margin-left: 4px; max-height: 60vh; overflow-y: auto;
@@ -164,7 +165,8 @@ async function openAt(clientX: number, clientY: number): Promise<boolean> {
       top.addEventListener("click", () => click(entry, null));
     } else {
       const sub = document.createElement("div");
-      sub.className = "n21-ctx n21-ctx-sub";
+      // The ✓ column, only in a list where something is checked.
+      sub.className = items.some((i) => i.checked) ? "n21-ctx n21-ctx-sub n21-ctx-checks" : "n21-ctx n21-ctx-sub";
       sub.setAttribute("role", "menu");
       if (!items.length) sub.append(button("Nada para elegir", { disabled: true }));
       for (const item of items) {
