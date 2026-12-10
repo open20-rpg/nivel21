@@ -3,12 +3,10 @@
 // Nivel21 sees it. Each change shows right away. Kept in the token's shared
 // data.
 import { defineFeature } from "../../../sdk/feature.ts";
-import type { Token } from "../../../sdk/types.ts";
+import type { MeasureScene, Token } from "../../../sdk/types.ts";
 
 /** The token's shared data: an Aura as JSON. */
 const KEY = "aura";
-/** A cell, in meters. */
-const CELL = 1.5;
 const SAVE_DELAY = 250;
 
 type Shape = "circle" | "cone" | "line" | "rectangle";
@@ -65,7 +63,10 @@ const ARROWS: [string, number | null][] = [
   ["↘", 135],
 ];
 
-const meters = (cells: number) => `${String(Math.round(cells * CELL * 100) / 100).replace(".", ",")} m`;
+/** Cells in the scene's units, as a number to show ("7,5"). */
+const inUnits = (cells: number, scene: MeasureScene) => String(Math.round(cells * scene.unitScale * 100) / 100).replace(".", ",");
+/** The scene's unit to show next to a number. */
+const unitName = (scene: MeasureScene) => scene.units ?? "casillas";
 const norm = (deg: number) => ((Math.round(deg) % 360) + 360) % 360;
 /** The board's rotation that points to a direction on the screen (clockwise from up) with the camera's yaw. */
 const toBoard = (screen: number, yaw: number) => norm(180 + yaw - screen);
@@ -90,6 +91,9 @@ function parse(value: string | undefined): Aura | null {
     return null;
   }
 }
+
+/** Until the board says (a scene measuring in cells of 1 board unit). */
+const CELLS: MeasureScene = { units: null, unitScale: 1, cellSize: 1, distanceMode: null };
 
 const PANEL_CSS = `
 .aura { display: grid; gap: 10px; padding: 10px; width: 236px; font-size: 13px; }
@@ -130,6 +134,7 @@ export default defineFeature({
   ],
   async start(api) {
     const { h } = api.ui;
+    let scene = await api.measure.scene().catch(() => CELLS);
     const auraOf = async (tokenId: string) => parse((await api.tokens.meta.get(tokenId).catch(() => ({}) as Record<string, string>))[KEY]);
 
     await api.ui.contextMenu.add(
@@ -140,7 +145,11 @@ export default defineFeature({
         order: 70,
         gmOnly: true,
         singleSelectionOnly: true,
-        resolve: ({ tokenId }) => (tokenId ? {} : { visible: false }),
+        resolve: async ({ tokenId }) => {
+          if (!tokenId) return { visible: false };
+          scene = await api.measure.scene().catch(() => scene);
+          return {};
+        },
         panel: (root, { tokenId, camera }) => {
           if (!tokenId) return;
           const yaw = camera?.yaw ?? 0;
@@ -169,11 +178,11 @@ export default defineFeature({
               inputmode: "decimal",
               onFocus: (e: Event) => (e.target as HTMLInputElement).select(),
               class: "o20-input num",
-              value: cells > 0 ? meters(cells).replace(" m", "") : "",
-              "aria-label": "Metros",
+              value: cells > 0 ? inUnits(cells, scene) : "",
+              "aria-label": unitName(scene),
               onChange: (e: Event) => {
-                const m = Number((e.target as HTMLInputElement).value.replace(",", "."));
-                if (m > 0) set(Math.min(m / CELL, 26));
+                const value = Number((e.target as HTMLInputElement).value.replace(",", "."));
+                if (value > 0) set(Math.min(value / scene.unitScale, 26));
               },
             });
           const section = (label: string, ...children: (Node | null)[]) => h("div", null, h("div", { class: "label" }, label), ...children);
@@ -181,9 +190,9 @@ export default defineFeature({
             h(
               "div",
               { class: "row" },
-              ...RANGES.map((cells) => chip(meters(cells).replace(" m", ""), current === cells, () => set(cells))),
+              ...RANGES.map((cells) => chip(inUnits(cells, scene), current === cells, () => set(cells))),
               number(current, set),
-              h("span", null, "m"),
+              h("span", null, unitName(scene)),
             );
           const box = h("div", { class: "aura" });
           root.append(h("style", null, PANEL_CSS), box);
@@ -248,7 +257,7 @@ export default defineFeature({
                         "div",
                         { class: "row" },
                         number(a?.w ?? DEFAULTS[shape].w, (w) => change({ w })),
-                        h("span", null, "m"),
+                        h("span", null, unitName(scene)),
                       ),
                     )
                   : null,
@@ -336,36 +345,35 @@ export default defineFeature({
         if (drawn.delete(id)) api.scene.tokenShapes("aura", id, []);
         return;
       }
-      // Measured from the token's edge: half its footprint more.
-      const half = Math.max(token.size.x, token.size.z) / 2;
-      const rad = (aura.d * Math.PI) / 180;
-      const edge = { x: Math.sin(rad) * half, z: Math.cos(rad) * half };
+      // From the token's center, measured from its edge: half its footprint more.
+      const { cellSize } = await api.measure.scene().catch(() => CELLS);
+      const half = (Math.max(token.size.x, token.size.z) / 2) * cellSize;
+      const r = aura.r * cellSize;
+      const w = aura.w * cellSize;
       const common = { color: style.color, opacity: style.opacity };
       const shape =
         aura.s === "circle"
-          ? { shape: "circle" as const, radius: aura.r + half, ...common }
+          ? { shape: "circle" as const, radius: r + half, ...common }
           : aura.s === "cone"
             ? {
                 shape: "cone" as const,
-                radius: aura.r,
+                radius: r + half,
                 angle: aura.a,
                 rotation: turn(aura.d),
-                offset: edge,
                 ...common,
               }
             : aura.s === "line"
               ? {
                   shape: "line" as const,
-                  length: aura.r,
-                  width: aura.w,
+                  length: r + half,
+                  width: w,
                   rotation: turn(aura.d),
-                  offset: edge,
                   ...common,
                 }
               : {
                   shape: "rectangle" as const,
-                  width: aura.r,
-                  length: aura.w,
+                  width: r,
+                  length: w,
                   rotation: turn(norm(Math.round(aura.d / 90) * 90)),
                   ...common,
                 };

@@ -15,6 +15,7 @@ export interface ExtensionsSession {
   on<T>(event: string, fn: (data: T) => void): () => void;
   players: { list(): ExtensionPlayer[] };
   tokens: { list(): ExtensionToken[]; get(id: string): ExtensionToken | null; selected(): ExtensionToken[] };
+  measurements: { config(): ExtensionMeasurementConfig };
   board: {
     tokenAt(point: { x: number; y: number }): string | null;
     screenToWorld(point: { x: number; y: number }, planeY?: number): { x: number; y: number; z: number } | null;
@@ -37,6 +38,14 @@ export interface ExtensionsSession {
     set(options: { scope: "room"; key: string; value: unknown; expectedRevision: string }): Promise<{ revision: string }>;
     remove(options: { scope: "room"; key: string; expectedRevision: string }): Promise<{ revision: string }>;
   };
+}
+
+/** The scene's measuring settings and grid (what the map's "Tamaño de la rejilla" says). */
+export interface ExtensionMeasurementConfig {
+  units: string | null;
+  unitScale: number | null;
+  distanceMode: string | null;
+  grid: { enabled: boolean; basisU: { x: number; y: number; z: number } } | null;
 }
 
 export interface ExtensionPlayer {

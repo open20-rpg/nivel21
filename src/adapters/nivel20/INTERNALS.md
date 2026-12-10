@@ -78,11 +78,16 @@ Nivel20 no tiene menú contextual en el tablero, así que es propio.
   SDK pone la raíz con el tema y la feature dibuja. Las teclas que se
   escriben ahí no le llegan a los atajos de Nivel20.
 
-## Formas en los tokens (`scene.ts`)
+## Unidades y formas en los tokens (`measure.ts`, `scene.ts`)
+
+`measure.scene`: `measurements.config()`, lo que dice el mapa en «Tamaño de
+la rejilla» (unidad y cuánto vale una casilla; en blanco, mide en
+casillas) y el tamaño de la casilla en unidades del tablero (la base de
+la grilla).
 
 `scene.tokenShapes`: las decoraciones de la API de extensiones
-(`decorations.create/remove`), locales a este tablero. Una unidad del
-tablero es una casilla. Solo se crean sobre un token visible, y cargar una
+(`decorations.create/remove`), locales a este tablero, en unidades del
+tablero. Solo se crean sobre un token visible, y cargar una
 escena las borra: se vuelven a crear cuando el token reaparece en
 `tokens.changed` o cuando cambia el mapa en `board.changed`.
 

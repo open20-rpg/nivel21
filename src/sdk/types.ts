@@ -879,9 +879,16 @@ export type ToolEvent =
 
 /* ---------------------------- measurements --------------------------- */
 
+/** How the scene measures: what a cell is worth, as its map's settings say. */
 export interface MeasureScene {
+  /** The unit's name ("pies", "metros"…); null: it measures in cells. */
   units: string | null;
+  /** Units per cell (1 when it measures in cells). */
   unitScale: number;
+  /** A cell's side in board units. */
+  cellSize: number;
+  /** How diagonals count (the VTT's name for it, e.g. "dnd-classic"); null if unknown. */
+  distanceMode: string | null;
 }
 
 export interface Distance {
