@@ -5,8 +5,14 @@
 import type { FeatureDefinition } from "../sdk/feature.ts";
 import type { SettingsTab } from "../sdk/types.ts";
 import spells from "./bar/spells/index.ts";
+import cameraMode from "./board/camera-mode/index.ts";
+import centerCameraHere from "./board/center-camera-here/index.ts";
+import straightenCamera from "./board/straighten-camera/index.ts";
 
-export const FEATURES: readonly FeatureDefinition[] = [spells];
+export const FEATURES: readonly FeatureDefinition[] = [spells, straightenCamera, centerCameraHere, cameraMode];
 
 /** The configuration's tabs (a module each), added with its first feature. */
-export const TABS: readonly SettingsTab[] = [{ id: "barra", label: "Barra de acciones" }];
+export const TABS: readonly SettingsTab[] = [
+  { id: "barra", label: "Barra de acciones" },
+  { id: "tablero", label: "Tablero" },
+];

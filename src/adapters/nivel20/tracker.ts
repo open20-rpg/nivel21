@@ -7,7 +7,7 @@
  * (name, subtitle, portrait, sheet link, CA, initiative) and each row's
  * .progress.health-bar with its jQuery data (HP, status, resources).
  */
-import type { CharacterEntry, CharacterRef } from "../../sdk/types.ts";
+import type { Actor, CharacterEntry, CharacterRef } from "../../sdk/types.ts";
 import { entryOf } from "./formats.ts";
 import { dataOf } from "./globals.ts";
 
@@ -48,11 +48,34 @@ export function trackerEntry(ref: CharacterRef): CharacterEntry | null {
   });
 }
 
+/** Every entry the user sees, in the tracker's order (a creature group: one per creature). */
+export function trackerEntries(): CharacterEntry[] {
+  const refs = [...document.querySelectorAll<HTMLElement>("#tracking-rows .character-row[data-row-type][data-row-id]")]
+    .map((row) => ({ type: row.dataset.rowType, id: row.dataset.rowId }))
+    .filter((r): r is Actor => (r.type === "character" || r.type === "creature") && !!r.id);
+  return refs.flatMap(({ type, id }) => {
+    const count = Math.max(document.querySelectorAll(BARS(type, id)).length, 1);
+    return Array.from({ length: count }, (_, index) => trackerEntry({ type, id, index })).filter((e) => e !== null);
+  });
+}
+
+/** Selects its row (as a click on it does), unless it's already the selected one. */
+export function selectRow(ref: CharacterRef): void {
+  const row = document.querySelector<HTMLElement>(ROW(ref.type, ref.id));
+  if (row && !row.classList.contains("selected")) row.click();
+}
+
 /** Where a character's sheet is (the tracker's link, or its plain path). */
 export function sheetPath(charId: string): string {
   const href = document.querySelector(ROW("character", charId))?.querySelector('a[href*="/characters/"]')?.getAttribute("href");
   return href?.split(/[?#]/)[0] || `/characters/${charId}`;
 }
+
+/** The campaign's id ("140706"), from the tracker's base URL (/games/<system>/campaigns/140706-<slug>). */
+export const campaignId = (): string | null =>
+  /\/campaigns\/(\d+)/.exec(document.querySelector<HTMLElement>(".combat-tracking")?.dataset.baseUrl ?? "")?.[1] ??
+  /\/campaigns\/(\d+)/.exec(location.pathname)?.[1] ??
+  null;
 
 /** The campaign's game system ("dnd-2024"), from the tracker's base URL or the page's. */
 export const gameSystem = (): string | null =>

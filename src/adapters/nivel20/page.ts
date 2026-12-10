@@ -2,12 +2,16 @@
  * Nivel20 adapter — the page: which page it is, when it's ready, its theme.
  *
  * Nivel20 uses: the body's class "darkmode--activated" (dark theme) and,
- * on the board, its toolbar (#tabletop-toolbar).
+ * on the board, its toolbar (#tabletop-toolbar). Who the user is and who
+ * else is connected: the extensions API (its session opens when the board
+ * is ready; until then there's nobody).
  */
 import type { VttAdapter } from "../../sdk/adapter.ts";
 import type { Page } from "../../sdk/types.ts";
 import { integrityReport } from "./integrity.ts";
-import { local, notYet, page as viaPage } from "../../sdk/implementation.ts";
+import { api, local, notYet, page as viaPage } from "../../sdk/implementation.ts";
+import { extensions, openSession, type ExtensionPlayer } from "./extensions.ts";
+import { campaignId, gameSystem } from "./tracker.ts";
 import themeCss from "./theme.css";
 
 type PageArea = Omit<
@@ -56,17 +60,33 @@ export function whenPresent(selector: string, ms = 30_000): Promise<Element> {
   });
 }
 
+const personOf = (p: ExtensionPlayer) => ({ id: p.id, name: p.name, isGM: p.isGameMaster });
+
 const isDark = () => document.body.classList.contains("darkmode--activated");
 
 export const page: PageArea = {
   page: viaPage(["la URL de la página"], () => pageOf(location.pathname)),
   ready: viaPage(["#tabletop-toolbar .hud-rail (DOM): la barra del tablero ya está"], async () => {
-    if (pageOf(location.pathname) === "board") await whenPresent("#tabletop-toolbar .hud-rail");
+    if (pageOf(location.pathname) !== "board") return;
+    await whenPresent("#tabletop-toolbar .hud-rail");
+    void extensions();
   }),
   version: notYet("version"),
-  campaign: notYet("campaign"),
-  me: notYet("me"),
-  players: notYet("players"),
+  campaign: viaPage(["data-base-url de .combat-tracking (o la URL): /games/<sistema>/campaigns/<id>"], () => ({
+    id: campaignId(),
+    gameSystem: gameSystem(),
+  })),
+  me: api(["context().player"], () => {
+    const me = openSession()?.context().player;
+    return me ? personOf(me) : { id: "", name: "", isGM: false };
+  }),
+  players: api(["players.list()"], () => {
+    // A user connected from two tabs is one player.
+    const seen = new Set<string>();
+    return (openSession()?.players.list() ?? [])
+      .filter((p) => !seen.has(p.id) && !!seen.add(p.id))
+      .map((p) => ({ ...personOf(p), connected: true }));
+  }),
   isDark: viaPage(["clase darkmode--activated del body"], isDark),
   onThemeChange: viaPage(["clase darkmode--activated del body (MutationObserver)"], (fn: (dark: boolean) => void) => {
     let dark = isDark();

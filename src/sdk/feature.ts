@@ -31,6 +31,7 @@ import type {
   BoardPoint,
   BoardPointerEvent,
   BoardView,
+  TokenShape,
   CameraState,
   CharacterEntry,
   CharacterFeature,
@@ -68,8 +69,8 @@ import type {
   KeyEvent,
   KeyOptions,
   LocalVisibility,
-  MarkdownEditor,
-  MarkdownEditorOptions,
+  RichTextEditor,
+  RichTextEditorOptions,
   MeasureScene,
   MeasurementInfo,
   MenuSpec,
@@ -224,6 +225,8 @@ export interface FeatureApi {
     menu: {
       add(spec: MenuSpec, onClick: () => void): Promise<void>;
       remove(id: string): void;
+      /** A toggle's state (toggle: true in its spec). */
+      setActive(id: string, active: boolean): void;
     };
     contextMenu: {
       add(spec: ContextMenuSpec | DynamicContextMenuSpec, onClick: (click: ContextMenuClickEvent) => void): Promise<void>;
@@ -260,8 +263,8 @@ export interface FeatureApi {
      * has open; until the returned function or the feature stops.
      */
     onPressOutside(inside: Node, fn: () => void): Off;
-    /** A markdown editor (toolbar, shortcuts, preview) appended to `parent`, an element inside one of its roots. */
-    markdownEditor(parent: HTMLElement, options?: MarkdownEditorOptions): MarkdownEditor;
+    /** A rich text editor (formats as it's written: bold, italic, lists) appended to `parent`, an element inside one of its roots; it keeps rich text. */
+    richTextEditor(parent: HTMLElement, options?: RichTextEditorOptions): RichTextEditor;
   };
 
   vtt: {
@@ -318,6 +321,8 @@ export interface FeatureApi {
   scene: {
     /** draw(ctx, token, area) once per token the user sees, again on redraw() or when the token changes; laid on the token. */
     tokenDecal(id: string, options: TokenDecalOptions | null, draw: TokenDecalDraw): Promise<TokenDecal>;
+    /** Flat shapes around a token (an aura) on this client, following it; [] takes them away. One set per id and token. */
+    tokenShapes(id: string, tokenId: string, shapes: TokenShape[]): void;
     /** A picture lying on an area of the board (setArea), drawn with its H, shown on commit(); over the map and the tokens. */
     boardPicture(id: string, options?: BoardPictureOptions | null): Promise<BoardPicture>;
     /** A picture facing the camera over the whole board's view (fit(), draw in CSS px × scale, commit()). */
@@ -333,9 +338,12 @@ export interface FeatureApi {
   camera: {
     get(): Promise<CameraState | null>;
     straighten(): Promise<boolean>;
+    /** Stops the user from turning their camera (mouse, touch); false unlocks it (also when the feature stops). */
     setRotationLock(locked: boolean): Promise<boolean>;
     /** This user's camera in perspective (3D) or flat from above (2D); false if the VTT has no such mode. */
     setPerspective(on: boolean): Promise<boolean>;
+    /** When this user's camera switches between perspective (3D) and flat (2D). */
+    onModeChange(fn: (event: { perspective: boolean }) => void): Off;
     /** This user's camera (or everyone's, GM only) to a board point. */
     centerOn(x: number, z: number, options?: { everyone?: boolean }): Promise<boolean>;
   };
