@@ -42,8 +42,6 @@ export interface Token {
   name: string;
   position: BoardPoint | null;
   size: BoardPoint;
-  /** Where it faces, degrees around the board's vertical (as TokenShape.rotation; 0: its picture upright). */
-  rotation: number;
   image: string | null;
   canMove: boolean;
   hidden: boolean;

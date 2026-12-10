@@ -21,7 +21,7 @@ interface Aura {
   w: number;
   /** A cone's opening, degrees. */
   a: number;
-  /** Where a cone or line points, from the token's front, clockwise (degrees); a rectangle's length goes to its front. */
+  /** Where a cone or line points, from the map's north, clockwise (degrees); a rectangle's length goes north. */
   d: number;
 }
 
@@ -49,19 +49,16 @@ const DEFAULTS: Record<Shape, Pick<Aura, "r" | "w">> = {
   rectangle: { r: 2, w: 2 },
 };
 const RANGES = [1, 2, 3, 4, 6, 12];
+/** A line's widths. */
+const WIDTHS = [1, 2, 3, 4];
 const ANGLES = [53, 90];
-/** The 3×3 arrows, clockwise from the token's front (null: the middle). */
-const ARROWS: [string, number | null][] = [
-  ["↖", 315],
-  ["↑", 0],
-  ["↗", 45],
-  ["←", 270],
-  ["", null],
-  ["→", 90],
-  ["↙", 225],
-  ["↓", 180],
-  ["↘", 135],
-];
+/** The dial's step (degrees) and the arrow keys' one. */
+const DIAL_STEP = 15;
+const KEY_STEP = 45;
+
+const COMPASS = ["Norte", "Noreste", "Este", "Sureste", "Sur", "Suroeste", "Oeste", "Noroeste"];
+/** A direction from the map's north, in words. */
+const directionName = (d: number) => (d % 45 === 0 ? COMPASS[d / 45]! : `${d}° desde el norte`);
 
 /** Cells in the scene's units, as a number to show ("7,5"). */
 const inUnits = (cells: number, scene: MeasureScene) => String(Math.round(cells * scene.unitScale * 100) / 100).replace(".", ",");
@@ -69,10 +66,11 @@ const inUnits = (cells: number, scene: MeasureScene) => String(Math.round(cells 
 const unitName = (scene: MeasureScene) => scene.units ?? "casillas";
 const norm = (deg: number) => ((Math.round(deg) % 360) + 360) % 360;
 /**
- * The board's rotation of a direction from a token's front (clockwise),
- * the token turned `facing`: its front is the board's -z when it's 0.
+ * A decoration's rotation for a direction from the map's north (clockwise
+ * seen from above): north is the board's -z, up on screen with the camera
+ * straight. (The VTT doesn't tell where a token faces.)
  */
-const onBoard = (facing: number, direction: number) => norm(180 + facing - direction);
+const onBoard = (direction: number) => norm(180 - direction);
 /** Degrees as decorations take them (−180–180). */
 const turn = (deg: number) => (deg > 180 ? deg - 360 : deg);
 
@@ -121,14 +119,15 @@ const PANEL_CSS = `
 .fig.rectangle { width: 20px; height: 12px; border-radius: 2px; }
 .o20-input.num { width: 52px; flex: none; padding: 2px 6px; height: 24px; text-align: right; }
 .dir { display: flex; gap: 12px; align-items: center; }
-.rose { display: grid; grid-template-columns: repeat(3, 26px); grid-template-rows: repeat(3, 26px); gap: 2px; flex: none; }
-.rose button { border: 0; border-radius: 50%; background: transparent; color: var(--o20-muted); cursor: pointer;
-  font: 14px/1 system-ui, sans-serif; padding: 0; }
-.rose button:hover { background: var(--o20-surface-2); color: var(--o20-fg); }
-.rose button.on { background: var(--o20-accent); color: var(--o20-accent-fg); }
-.token { place-self: center; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--o20-fg); opacity: .6;
-  position: relative; }
-.token::after { content: ""; position: absolute; left: 50%; top: -6px; width: 2px; height: 5px; margin-left: -1px; background: var(--o20-fg); }
+.dial { flex: none; width: 104px; height: 104px; cursor: grab; touch-action: none; border-radius: 50%; outline: none; }
+.dial:active { cursor: grabbing; }
+.dial:focus-visible { box-shadow: 0 0 0 2px var(--o20-accent); }
+.dial .ring { fill: var(--o20-surface); stroke: var(--o20-border); }
+.dial .tick { stroke: var(--o20-muted); stroke-width: 1.5; }
+.dial .body { fill: var(--o20-bg); stroke: var(--o20-fg); stroke-width: 2; opacity: .8; }
+.dial .north { fill: var(--o20-muted); font: 600 9px system-ui, sans-serif; text-anchor: middle; }
+.dial .knob { fill: var(--o20-accent); stroke: var(--o20-fg); stroke-width: 1.5; }
+.angle { font-size: 14px; font-weight: 600; }
 .hint { font-size: 12px; color: var(--o20-muted); line-height: 1.35; }
 .foot { border-top: 1px solid var(--o20-border); padding-top: 8px; margin-top: -2px; }
 .remove { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--o20-danger);
@@ -192,7 +191,12 @@ export default defineFeature({
             render();
           };
           /** A value of its own (in the scene's units, or degrees), next to the section's title. */
-          const field = (value: string, label: string, unit: string, parse: (text: string) => void) => [
+          /**
+           * A value of its own (in the scene's units, or degrees), next to the
+           * section's title. ↑/↓ change it a step (Shift: `big` steps), as a
+           * number input; the field keeps the focus.
+           */
+          const field = (value: string, label: string, unit: string, step: number, big: number, parse: (text: string) => void) => [
             h("input", {
               type: "text",
               inputmode: "decimal",
@@ -201,11 +205,23 @@ export default defineFeature({
               value,
               "aria-label": label,
               onChange: (e: Event) => parse((e.target as HTMLInputElement).value.replace(",", ".")),
+              onKeydown: (e: KeyboardEvent) => {
+                const sign = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
+                if (!sign) return;
+                e.preventDefault();
+                const now = Number((e.target as HTMLInputElement).value.replace(",", ".")) || 0;
+                const by = e.shiftKey ? big : step;
+                // To the next whole step, as number inputs do.
+                parse(String((Math.round(now / by) + sign) * by));
+                const again = root.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);
+                again?.focus();
+                again?.select();
+              },
             }),
             h("span", { class: "unit" }, unit),
           ];
           const cellsField = (label: string, cells: number, set: (cells: number) => void) =>
-            field(cells > 0 ? inUnits(cells, scene) : "", label, unitName(scene), (text) => {
+            field(cells > 0 ? inUnits(cells, scene) : "", label, unitName(scene), scene.unitScale, scene.unitScale * 2, (text) => {
               const value = Number(text);
               if (value > 0) set(Math.min(value / scene.unitScale, 26));
             });
@@ -220,11 +236,102 @@ export default defineFeature({
           const box = h("div", { class: "aura" });
           root.append(h("style", null, PANEL_CSS), box);
 
+          /**
+           * Where a cone or line points: a dial with the token in the middle
+           * (the map's north up) and the shape on it. Drag or click around it; the
+           * arrow keys turn it a step.
+           */
+          const dial = (a: Aura | null, shape: "cone" | "line") => {
+            const NS = "http://www.w3.org/2000/svg";
+            const el = (tag: string, attrs: Record<string, string | number>) => {
+              const node = document.createElementNS(NS, tag);
+              for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+              return node;
+            };
+            const color = COLORS[a?.c ?? "a"]!.color;
+            const svg = el("svg", { viewBox: "-52 -52 104 104", class: "dial", tabindex: 0, role: "slider" });
+            svg.setAttribute("aria-label", "Dirección");
+            svg.append(el("circle", { class: "ring", r: 51 }));
+            for (let deg = 0; deg < 360; deg += 45) {
+              const rad = (deg * Math.PI) / 180;
+              const [x, y] = [Math.sin(rad), -Math.cos(rad)];
+              svg.append(el("line", { class: "tick", x1: x * 45, y1: y * 45, x2: x * 50, y2: y * 50 }));
+            }
+            const turned = el("g", {});
+            const R = 40;
+            if (shape === "cone") {
+              const half = (Math.min(a?.a ?? 53, 359) / 2) * (Math.PI / 180);
+              const [x, y] = [Math.sin(half) * R, -Math.cos(half) * R];
+              turned.append(
+                el("path", {
+                  d: `M0 0 L${-x} ${y} A${R} ${R} 0 ${half > Math.PI / 2 ? 1 : 0} 1 ${x} ${y} Z`,
+                  fill: color,
+                  "fill-opacity": 0.45,
+                  stroke: color,
+                }),
+              );
+            } else {
+              turned.append(el("rect", { x: -3, y: -R, width: 6, height: R, fill: color, "fill-opacity": 0.6, stroke: color }));
+            }
+            turned.append(el("circle", { class: "knob", cy: -R - 4, r: 5 }));
+            svg.append(
+              turned,
+              el("circle", { class: "body", r: 12 }),
+              Object.assign(el("text", { class: "north", y: -36 }), { textContent: "N" }),
+            );
+            const label = h("div", { class: "angle" });
+            const show = (d: number) => {
+              turned.setAttribute("transform", `rotate(${d})`);
+              label.textContent = directionName(d);
+              svg.setAttribute("aria-valuenow", String(d));
+              svg.setAttribute("aria-valuetext", directionName(d));
+            };
+            show(a?.d ?? 0);
+            // While dragging only the dial changes (a render would lose the pointer); the aura is saved as it goes.
+            const point = (e: PointerEvent) => {
+              const box = svg.getBoundingClientRect();
+              const deg = (Math.atan2(e.clientX - box.left - box.width / 2, box.top + box.height / 2 - e.clientY) * 180) / Math.PI;
+              const d = norm(Math.round(deg / DIAL_STEP) * DIAL_STEP);
+              if (aura?.d === d) return;
+              const base = aura ?? { s: shape, c: "a", ...DEFAULTS[shape], a: 53, d: 0 };
+              aura = { ...base, d };
+              save();
+              show(d);
+            };
+            svg.addEventListener("pointerdown", (e) => {
+              svg.setPointerCapture(e.pointerId);
+              point(e);
+            });
+            svg.addEventListener("pointermove", (e) => {
+              if (svg.hasPointerCapture(e.pointerId)) point(e);
+            });
+            svg.addEventListener("pointerup", () => render());
+            svg.addEventListener("keydown", (e) => {
+              const step =
+                e.key === "ArrowRight" || e.key === "ArrowUp" ? KEY_STEP : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -KEY_STEP : 0;
+              if (!step) return;
+              e.preventDefault();
+              change({ d: norm((aura?.d ?? 0) + step) });
+              root.querySelector<SVGElement>(".dial")?.focus();
+            });
+            return h(
+              "div",
+              { class: "dir" },
+              svg,
+              h(
+                "div",
+                null,
+                label,
+                h("div", { class: "hint" }, "Según el mapa: el norte es arriba con la cámara derecha. Arrastrá para girarla."),
+              ),
+            );
+          };
           const render = () => {
             const a = aura;
             const shape = a?.s ?? "circle";
             const rangeLabel = shape === "circle" ? "Radio desde el borde" : shape === "rectangle" ? "Ancho" : "Largo";
             const range = a?.r ?? -1;
+            const width = a?.w ?? (shape === "line" || shape === "rectangle" ? DEFAULTS[shape].w : 1);
             box.replaceChildren(
               ...[
                 a ? null : h("div", { class: "empty" }, "Elegí un color, una forma o un rango para ponerle un aura."),
@@ -275,48 +382,27 @@ export default defineFeature({
                 shape === "line" || shape === "rectangle"
                   ? section(
                       shape === "line" ? "Ancho" : "Largo",
-                      cellsField(shape === "line" ? "Ancho" : "Largo", a?.w ?? DEFAULTS[shape].w, (w) => change({ w })),
+                      cellsField(shape === "line" ? "Ancho" : "Largo", width, (w) => change({ w })),
+                      seg(
+                        (shape === "line" ? WIDTHS : RANGES).map((cells) => [
+                          inUnits(cells, scene),
+                          width === cells,
+                          () => change({ w: cells }),
+                        ]),
+                      ),
                     )
                   : null,
                 shape === "cone"
                   ? section(
                       "Apertura",
-                      field(String(a?.a ?? 53), "Apertura en grados", "°", (text) => {
+                      field(String(a?.a ?? 53), "Apertura en grados", "°", 1, 15, (text) => {
                         const deg = Number(text);
                         if (deg >= 1 && deg <= 360) change({ a: deg });
                       }),
                       seg(ANGLES.map((deg) => [`${deg}°`, a?.a === deg, () => change({ a: deg })])),
                     )
                   : null,
-                shape === "cone" || shape === "line"
-                  ? section(
-                      "Dirección",
-                      null,
-                      h(
-                        "div",
-                        { class: "dir" },
-                        h(
-                          "div",
-                          { class: "rose" },
-                          ...ARROWS.map(([arrow, direction]) =>
-                            direction === null
-                              ? h("span", { class: "token", title: "El token: la rayita es su frente" })
-                              : h(
-                                  "button",
-                                  {
-                                    type: "button",
-                                    class: a && a.d === direction ? "on" : undefined,
-                                    "aria-label": `Hacia ${arrow}`,
-                                    onClick: () => change({ d: direction }),
-                                  },
-                                  arrow,
-                                ),
-                          ),
-                        ),
-                        h("div", { class: "hint" }, "Según hacia dónde mira el token: ↑ es su frente, y gira con él."),
-                      ),
-                    )
-                  : null,
+                shape === "cone" || shape === "line" ? section("Dirección", null, dial(a, shape)) : null,
                 a
                   ? h(
                       "div",
@@ -381,7 +467,7 @@ export default defineFeature({
                 shape: "cone" as const,
                 radius: r + half,
                 angle: aura.a,
-                rotation: turn(onBoard(token.rotation, aura.d)),
+                rotation: turn(onBoard(aura.d)),
                 ...common,
               }
             : aura.s === "line"
@@ -389,14 +475,14 @@ export default defineFeature({
                   shape: "line" as const,
                   length: r + half,
                   width: w,
-                  rotation: turn(onBoard(token.rotation, aura.d)),
+                  rotation: turn(onBoard(aura.d)),
                   ...common,
                 }
               : {
                   shape: "rectangle" as const,
                   width: r,
                   length: w,
-                  rotation: turn(onBoard(token.rotation, 0)),
+                  rotation: turn(onBoard(0)),
                   ...common,
                 };
       const key = JSON.stringify(shape);

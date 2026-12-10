@@ -14,7 +14,6 @@ const infoOf = (t: ExtensionToken): TokenInfo => ({
   name: t.name ?? "",
   position: { x: t.position.x, z: t.position.z },
   size: { x: Math.abs(t.scale.x) || 1, z: Math.abs(t.scale.z) || 1 },
-  rotation: t.rotation?.y ?? 0,
   image: null,
   canMove: false,
   hidden: t.visibility !== "visible",
