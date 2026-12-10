@@ -444,11 +444,17 @@ export interface BoardPointerEvent {
 export interface ContextMenuItem {
   id: string;
   label: string;
+  /** A name from the toolkit's icon set. */
+  icon?: string;
+  /** A picture (a character's portrait…); null: someone without one (their initial is shown). */
+  image?: string | null;
 }
 
 export interface ContextMenuSpec {
   id: string;
   label: string;
+  /** A name from the toolkit's icon set. */
+  icon?: string;
   showOn: "map" | "token" | "always";
   order?: number;
   gmOnly?: boolean;

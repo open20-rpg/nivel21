@@ -143,6 +143,7 @@ export default defineFeature({
       {
         id: "aura",
         label: "Aura",
+        icon: "sun",
         showOn: "token",
         order: 70,
         gmOnly: true,

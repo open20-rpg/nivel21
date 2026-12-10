@@ -21,6 +21,7 @@ export default defineFeature({
       {
         id: "straighten",
         label: "Enderezar cámara",
+        icon: "rotate-ccw",
         showOn: "always",
         order: 41,
         resolve: ({ camera }) => ({ visible: !!camera && !camera.straight }),

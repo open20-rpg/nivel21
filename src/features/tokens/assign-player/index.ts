@@ -3,6 +3,9 @@
 // their screens: Nivel20 still lets them, without Nivel21 or with this
 // off). The GM always can.
 import { defineFeature } from "../../../sdk/feature.ts";
+import type { ContextMenuAnswer } from "../../../sdk/types.ts";
+
+type Item = NonNullable<ContextMenuAnswer["items"]>[number];
 
 /** The token's shared data: whose it is (the player's id) and their name, to show it while they're away. */
 const USER = "user";
@@ -30,6 +33,7 @@ export default defineFeature({
       {
         id: "assign",
         label: "Asignar a jugador",
+        icon: "user",
         showOn: "token",
         order: 60,
         gmOnly: true,
@@ -38,11 +42,13 @@ export default defineFeature({
         resolve: async ({ tokenId }) => {
           if (!tokenId) return { visible: false };
           const [meta, players] = await Promise.all([api.tokens.meta.get(tokenId), api.players.list()]);
-          const items = players.filter((p) => !p.isGM).map((p) => ({ id: p.id, label: p.name, checked: meta[USER] === p.id }));
+          const items: Item[] = players
+            .filter((p) => !p.isGM)
+            .map((p) => ({ id: p.id, label: p.name, image: null, checked: meta[USER] === p.id }));
           // Their player, also while they're away.
           if (meta[USER] && !items.some((i) => i.checked))
-            items.push({ id: meta[USER], label: meta[USER_NAME] || "Jugador", checked: true });
-          if (meta[USER]) items.push({ id: CLEAR, label: "Quitar asignación", checked: false });
+            items.push({ id: meta[USER], label: meta[USER_NAME] || "Jugador", image: null, checked: true });
+          if (meta[USER]) items.push({ id: CLEAR, label: "Quitar asignación", icon: "x", checked: false });
           if (!items.length) items.push({ id: NONE, label: "Sin jugadores conectados", checked: false });
           return { items };
         },

@@ -3,6 +3,9 @@
 // creatures). Then a click on the token, by anyone, selects that entry in
 // the tracker, if they see it.
 import { defineFeature } from "../../../sdk/feature.ts";
+import type { ContextMenuAnswer } from "../../../sdk/types.ts";
+
+type Item = NonNullable<ContextMenuAnswer["items"]>[number];
 import type { CharacterRef } from "../../../sdk/types.ts";
 
 const CLEAR = "clear";
@@ -30,6 +33,7 @@ export default defineFeature({
       {
         id: "assign",
         label: "Asignar a personaje",
+        icon: "shield",
         showOn: "token",
         order: 61,
         gmOnly: true,
@@ -40,12 +44,13 @@ export default defineFeature({
           const [entries, links] = await Promise.all([api.characters.list(), api.characters.forTokens([tokenId])]);
           const linked = links[tokenId];
           // A group ("3 x Goblin"): one per creature, numbered.
-          const items = entries.map((e) => ({
+          const items: Item[] = entries.map((e) => ({
             id: keyOf(e),
             label: e.instanceCount > 1 ? `${e.name.replace(/^\s*\d+\s*x\s*/i, "")} ${e.index + 1}` : e.name,
+            image: e.imageUrl,
             checked: same(linked, e),
           }));
-          if (linked) items.push({ id: CLEAR, label: "Quitar asignación", checked: false });
+          if (linked) items.push({ id: CLEAR, label: "Quitar asignación", icon: "x", checked: false });
           if (!items.length) items.push({ id: NONE, label: "No hay nadie en el registro de combate", checked: false });
           return { items };
         },

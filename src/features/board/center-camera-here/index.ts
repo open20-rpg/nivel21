@@ -18,8 +18,11 @@ export default defineFeature({
     },
   ],
   async start(api) {
-    await api.ui.contextMenu.add({ id: "center", label: "Centrar cámara aquí", showOn: "always", order: 40, gmOnly: true }, ({ point }) => {
-      if (point) void api.camera.centerOn(point.x, point.z, { everyone: true });
-    });
+    await api.ui.contextMenu.add(
+      { id: "center", label: "Centrar cámara aquí", icon: "crosshair", showOn: "always", order: 40, gmOnly: true },
+      ({ point }) => {
+        if (point) void api.camera.centerOn(point.x, point.z, { everyone: true });
+      },
+    );
   },
 });

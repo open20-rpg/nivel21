@@ -20,6 +20,7 @@ import type {
   ContextMenuSpec,
   Off,
 } from "../../sdk/types.ts";
+import { iconSvg } from "../../sdk/icons.ts";
 import { camera } from "./camera.ts";
 import { extensions, openSession } from "./extensions.ts";
 
@@ -57,6 +58,9 @@ body.darkmode--activated .n21-ctx { --bg: rgba(16,16,18,.96); --border: rgba(255
 .n21-ctx-check { display: none; width: 1em; flex: none; text-align: center; }
 .n21-ctx-checks > .n21-ctx-item > .n21-ctx-check { display: block; }
 .n21-ctx-label { flex: 1; }
+.n21-ctx-figure { flex: none; width: 16px; height: 16px; opacity: .85; }
+.n21-ctx-img { width: 22px; height: 22px; margin: -3px 0; border-radius: 50%; object-fit: cover; opacity: 1; }
+.n21-ctx-initial { display: flex; align-items: center; justify-content: center; background: var(--hover); font-size: 12px; font-weight: 600; }
 .n21-ctx-caret { flex: none; font-weight: bold; }
 .n21-ctx .n21-ctx-sub { display: none; position: absolute; left: 100%; top: -7px; margin-left: 4px; max-height: 60vh; overflow-y: auto; }
 .n21-ctx .n21-ctx-sub.n21-ctx-left { left: auto; right: 100%; margin: 0 4px 0 0; }
@@ -78,7 +82,10 @@ function close() {
   for (const cleanup of done) cleanup();
 }
 
-function button(label: string, options: { checked?: boolean; submenu?: boolean; disabled?: boolean } = {}) {
+function button(
+  label: string,
+  options: { checked?: boolean; submenu?: boolean; disabled?: boolean; icon?: string; image?: string | null } = {},
+) {
   const el = document.createElement("button");
   el.type = "button";
   el.className = "n21-ctx-item";
@@ -89,7 +96,25 @@ function button(label: string, options: { checked?: boolean; submenu?: boolean; 
   const text = document.createElement("span");
   text.className = "n21-ctx-label";
   text.textContent = label;
-  el.append(check, text);
+  el.append(check);
+  // Its figure: a picture, an initial (someone without one) or an icon.
+  if (options.image) {
+    const img = document.createElement("img");
+    img.className = "n21-ctx-figure n21-ctx-img";
+    img.alt = "";
+    img.src = options.image;
+    el.append(img);
+  } else if (options.image === null) {
+    const initial = document.createElement("span");
+    initial.className = "n21-ctx-figure n21-ctx-img n21-ctx-initial";
+    initial.textContent = label.trim().charAt(0).toUpperCase();
+    el.append(initial);
+  } else if (options.icon) {
+    const svg = iconSvg(options.icon, 16);
+    svg.classList.add("n21-ctx-figure");
+    el.append(svg);
+  }
+  el.append(text);
   if (options.submenu) {
     const caret = document.createElement("span");
     caret.className = "n21-ctx-caret";
@@ -179,7 +204,7 @@ async function openAt(clientX: number, clientY: number): Promise<boolean> {
   for (const { entry, items } of shown) {
     const wrap = document.createElement("div");
     wrap.className = "n21-ctx-wrap";
-    const top = button(entry.spec.label, { submenu: items !== null });
+    const top = button(entry.spec.label, { submenu: items !== null, icon: entry.spec.icon });
     wrap.append(top);
     top.addEventListener("mouseenter", () => {
       if (wrap.classList.contains("n21-ctx-open")) return;
@@ -211,7 +236,7 @@ async function openAt(clientX: number, clientY: number): Promise<boolean> {
       sub.setAttribute("role", "menu");
       if (!items.length) sub.append(button("Nada para elegir", { disabled: true }));
       for (const item of items) {
-        const el = button(item.label, { checked: !!item.checked });
+        const el = button(item.label, { checked: !!item.checked, icon: item.icon, image: item.image });
         el.addEventListener("click", () => click(entry, item.id));
         sub.append(el);
       }
