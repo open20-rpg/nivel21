@@ -313,10 +313,7 @@ export default defineFeature({
           const entries = await Promise.all(
             Object.entries(links).map(async ([tokenId, ref]) => [tokenId, await api.characters.get(ref)] as const),
           );
-          // DEMO (temporal): sin estados, los de quien tenga.
-          const demo = entries.find(([, e]) => e?.conditions.length)?.[1]?.conditions ?? [];
-          for (const [tokenId, found] of entries) {
-            const entry = found && !found.conditions.length ? { ...found, conditions: demo } : found;
+          for (const [tokenId, entry] of entries) {
             if (stopped) return;
             if (!entry || entry.maxHp <= 0) continue;
             seen.add(tokenId);
