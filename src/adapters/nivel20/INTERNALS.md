@@ -75,6 +75,14 @@ Nivel20 no tiene menú contextual en el tablero, así que es propio.
 - Seleccionar un personaje (`characters.select`): un clic en su fila del
   registro de combate, como hace el usuario.
 
+## Formas en los tokens (`scene.ts`)
+
+`scene.tokenShapes`: las decoraciones de la API de extensiones
+(`decorations.create/remove`), locales a este tablero. Una unidad del
+tablero es una casilla. Solo se crean sobre un token visible, y cargar una
+escena las borra: se vuelven a crear cuando el token reaparece en
+`tokens.changed` o cuando cambia el mapa en `board.changed`.
+
 ## Barra de acciones (`bar.ts`)
 
 La API de extensiones (v2) no tiene nada de la barra: es el único parche.

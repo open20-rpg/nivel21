@@ -318,6 +318,10 @@ export function makeApi(def: FeatureDefinition, scope: Scope, s: Services): Feat
         keepId(`decal:${id}`, () => decal.remove());
         return { redraw: () => decal.redraw(), remove: () => dropId(`decal:${id}`) };
       },
+      tokenShapes: (id, tokenId, shapes) => {
+        if (shapes.length) keepId(`shapes:${id}:${tokenId}`, vtt.scene.tokenShapes(pid(id), tokenId, shapes));
+        else dropId(`shapes:${id}:${tokenId}`);
+      },
       boardPicture: async (id, options) => {
         const picture = await vtt.scene.boardPicture(pid(id), options ?? null);
         keepId(`board-picture:${id}`, () => picture.remove());

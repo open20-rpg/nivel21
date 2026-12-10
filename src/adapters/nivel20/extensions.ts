@@ -24,6 +24,10 @@ export interface ExtensionsSession {
     move(patch: Partial<ExtensionCamera>): void;
     share(options: { view: ExtensionCamera; target?: "others" | "room" }): void;
   };
+  decorations: {
+    create(options: Record<string, unknown>): string;
+    remove(handle: string): void;
+  };
   restrictions: {
     create(options: { tokenId: string; hidden?: boolean; unselectable?: boolean }): string;
     remove(handle: string): void;

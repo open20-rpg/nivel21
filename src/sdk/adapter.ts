@@ -26,6 +26,7 @@ import type {
   BoardPicture,
   BoardPictureOptions,
   BoardView,
+  TokenShape,
   CameraState,
   Campaign,
   CharacterEntry,
@@ -233,6 +234,8 @@ export interface VttAdapter {
   /** Drawn in the VTT's own scene, only on this client. */
   scene: {
     tokenDecal(id: string, options: TokenDecalOptions | null, draw: TokenDecalDraw): Promise<TokenDecal>;
+    /** Shapes around a token while it's seen (also after the scene reloads), until the Off. */
+    tokenShapes(id: string, tokenId: string, shapes: TokenShape[]): Off;
     boardPicture(id: string, options: BoardPictureOptions | null): Promise<BoardPicture>;
     screenPicture(id: string, options: ScreenPictureOptions | null): Promise<ScreenPicture>;
   };

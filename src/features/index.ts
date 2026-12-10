@@ -12,6 +12,7 @@ import notes from "./board/notes/index.ts";
 import straightenCamera from "./board/straighten-camera/index.ts";
 import assignCharacter from "./tokens/assign-character/index.ts";
 import assignPlayer from "./tokens/assign-player/index.ts";
+import aura from "./tokens/aura/index.ts";
 
 export const FEATURES: readonly FeatureDefinition[] = [
   spells,
@@ -20,6 +21,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
   centerCameraHere,
   assignPlayer,
   assignCharacter,
+  aura,
   notes,
   dmScreen,
 ];

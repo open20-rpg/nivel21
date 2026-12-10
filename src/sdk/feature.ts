@@ -31,6 +31,7 @@ import type {
   BoardPoint,
   BoardPointerEvent,
   BoardView,
+  TokenShape,
   CameraState,
   CharacterEntry,
   CharacterFeature,
@@ -318,6 +319,8 @@ export interface FeatureApi {
   scene: {
     /** draw(ctx, token, area) once per token the user sees, again on redraw() or when the token changes; laid on the token. */
     tokenDecal(id: string, options: TokenDecalOptions | null, draw: TokenDecalDraw): Promise<TokenDecal>;
+    /** Flat shapes around a token (an aura) on this client, following it; [] takes them away. One set per id and token. */
+    tokenShapes(id: string, tokenId: string, shapes: TokenShape[]): void;
     /** A picture lying on an area of the board (setArea), drawn with its H, shown on commit(); over the map and the tokens. */
     boardPicture(id: string, options?: BoardPictureOptions | null): Promise<BoardPicture>;
     /** A picture facing the camera over the whole board's view (fit(), draw in CSS px × scale, commit()). */

@@ -830,6 +830,28 @@ export interface ScreenPicture {
   remove(): void;
 }
 
+/**
+ * A flat shape around a token that follows it (not its size or rotation), in
+ * board units (a cell is 1) from the token's center: an aura, a cone…
+ */
+export interface TokenShape {
+  shape: "circle" | "cone" | "rectangle" | "line";
+  /** circle, cone. */
+  radius?: number;
+  /** cone: its opening, degrees. */
+  angle?: number;
+  /** rectangle, line. */
+  width?: number;
+  length?: number;
+  /** Degrees; 0: a cone or a line points to the board's +z. */
+  rotation?: number;
+  offset?: { x: number; z: number };
+  /** #rrggbb */
+  color: string;
+  /** 0–0.6. */
+  opacity: number;
+}
+
 export interface TokenDecal {
   /** Draw every token again (what the feature draws changed). */
   redraw(): void;
