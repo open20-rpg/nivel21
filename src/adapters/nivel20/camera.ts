@@ -32,5 +32,15 @@ export const camera: VttAdapter["camera"] = {
   }),
   setRotationLock: notYet("camera.setRotationLock"),
   setPerspective: notYet("camera.setPerspective"),
-  centerOn: notYet("camera.centerOn"),
+  centerOn: api(["camera.get()", "camera.move({ pivotPoint })", "camera.share() (solo el GM)"], async (x, z, everyone) => {
+    const sdk = await extensions();
+    const now = sdk.camera.get();
+    const view = { ...now, pivotPoint: { x, y: now.pivotPoint.y, z } };
+    sdk.camera.move(view);
+    if (!everyone) return true;
+    if (!sdk.permissions().shareCamera) return false;
+    // The others get the whole view (yaw, zoom…), as the GM sees it.
+    sdk.camera.share({ view, target: "others" });
+    return true;
+  }),
 };

@@ -19,7 +19,11 @@ export interface ExtensionsSession {
     tokenAt(point: { x: number; y: number }): string | null;
     screenToWorld(point: { x: number; y: number }, planeY?: number): { x: number; y: number; z: number } | null;
   };
-  camera: { get(): ExtensionCamera; move(patch: Partial<ExtensionCamera>): void };
+  camera: {
+    get(): ExtensionCamera;
+    move(patch: Partial<ExtensionCamera>): void;
+    share(options: { view: ExtensionCamera; target?: "others" | "room" }): void;
+  };
   restrictions: {
     create(options: { tokenId: string; hidden?: boolean; unselectable?: boolean }): string;
     remove(handle: string): void;
