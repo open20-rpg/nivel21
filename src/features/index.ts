@@ -4,13 +4,14 @@
  */
 import type { FeatureDefinition } from "../sdk/feature.ts";
 import type { SettingsTab } from "../sdk/types.ts";
+import actions from "./bar/actions/index.ts";
 import spells from "./bar/spells/index.ts";
 import centerCameraHere from "./board/center-camera-here/index.ts";
 import straightenCamera from "./board/straighten-camera/index.ts";
 import assignCharacter from "./tokens/assign-character/index.ts";
 import assignPlayer from "./tokens/assign-player/index.ts";
 
-export const FEATURES: readonly FeatureDefinition[] = [spells, straightenCamera, centerCameraHere, assignPlayer, assignCharacter];
+export const FEATURES: readonly FeatureDefinition[] = [spells, actions, straightenCamera, centerCameraHere, assignPlayer, assignCharacter];
 
 /** The configuration's tabs (a module each), added with its first feature. */
 export const TABS: readonly SettingsTab[] = [
