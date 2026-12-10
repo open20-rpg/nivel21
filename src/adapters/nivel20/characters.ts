@@ -4,6 +4,9 @@
  */
 import type { VttAdapter } from "../../sdk/adapter.ts";
 import { notYet, page } from "../../sdk/implementation.ts";
+import type { CharacterRef } from "../../sdk/types.ts";
+import { tokenLink } from "./decorations.ts";
+import { extensions } from "./extensions.ts";
 import { spellsOf } from "./formats.ts";
 import { sheetOf } from "./sheets.ts";
 import { gameSystem, trackerEntry } from "./tracker.ts";
@@ -24,9 +27,47 @@ export const characters: VttAdapter["characters"] = {
   selected: notYet("characters.selected"),
   select: notYet("characters.select"),
   isVisible: notYet("characters.isVisible"),
-  onChange: notYet("characters.onChange"),
+  onChange: page(["#tracking-rows (sus cambios)"], (fn) => {
+    // Any change in the tracker (HP, conditions, rows), at most once per frame.
+    let queued = false;
+    const observer = new MutationObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        fn();
+      });
+    });
+    let target: Element | null = null;
+    const watch = () => {
+      const now = document.querySelector("#tracking-rows");
+      if (now === target) return;
+      observer.disconnect();
+      target = now;
+      if (now) observer.observe(now, { subtree: true, childList: true, attributes: true, characterData: true });
+      fn();
+    };
+    watch();
+    const timer = setInterval(watch, 1000);
+    return () => {
+      clearInterval(timer);
+      observer.disconnect();
+    };
+  }),
   onInventoryChange: notYet("characters.onInventoryChange"),
-  forTokens: notYet("characters.forTokens"),
+  forTokens: page(
+    ["tokens.list() (los que el usuario ve)", "la app de PlayCanvas: metadata.tokenizable_type/id de cada token"],
+    async (tokenIds) => {
+      const visible = (await extensions()).tokens.list().map((t) => t.id);
+      const ids = tokenIds ? visible.filter((id) => tokenIds.includes(id)) : visible;
+      const out: Record<string, CharacterRef> = {};
+      for (const id of ids) {
+        const link = await tokenLink(id);
+        if (link) out[id] = { type: link.type === "character" ? "character" : "creature", id: link.id, index: 0 };
+      }
+      return out;
+    },
+  ),
   linkToken: notYet("characters.linkToken"),
   damage: notYet("characters.damage"),
   heal: notYet("characters.heal"),

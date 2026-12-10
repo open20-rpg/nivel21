@@ -66,7 +66,7 @@ interface Slot {
 
 /** Starts the hunt on `win` (once). Returns window[APP_KEY]. */
 export function captureApp(win: Window & typeof globalThis = window): Promise<PlayCanvasApp | null> {
-  const existing = (win as unknown as Record<symbol, Promise<PlayCanvasApp | null>>)[APP_KEY];
+  const existing = (win as unknown as Record<symbol, Promise<PlayCanvasApp | null> | undefined>)[APP_KEY];
   if (existing) return existing;
 
   const FnProto = win.Function.prototype;
@@ -84,7 +84,8 @@ export function captureApp(win: Window & typeof globalThis = window): Promise<Pl
 
   let resolve!: (app: PlayCanvasApp | null) => void;
   const found = new win.Promise<PlayCanvasApp | null>((r) => (resolve = r));
-  native.defineProperty(win, APP_KEY, { value: found });
+  // Configurable: the adapter takes it and deletes it.
+  native.defineProperty(win, APP_KEY, { value: found, configurable: true });
 
   let hunting = true;
   let checking = false; // a getter or Proxy trap that calls .call while we look

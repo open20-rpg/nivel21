@@ -112,6 +112,9 @@ import type {
   TokenDecal,
   TokenDecalDraw,
   TokenDecalOptions,
+  DecorationImage,
+  DecorationPatch,
+  DecorationSpec,
   ToolEvent,
   ToolOptions,
   ToolbarClick,
@@ -318,6 +321,19 @@ export interface FeatureApi {
   scene: {
     /** draw(ctx, token, area) once per token the user sees, again on redraw() or when the token changes; laid on the token. */
     tokenDecal(id: string, options: TokenDecalOptions | null, draw: TokenDecalDraw): Promise<TokenDecal>;
+    /** Shapes on tokens or board points, in 3D (they follow the token and hide with it); removed when the feature stops. */
+    decorations: {
+      /** Its handle (null: the VTT can't draw them). */
+      create(spec: DecorationSpec): Promise<string | null>;
+      update(handle: string, patch: DecorationPatch): void;
+      remove(handle: string): void;
+    };
+    /** Pictures for decorations (their texture). */
+    textures: {
+      create(image: DecorationImage): Promise<string | null>;
+      update(id: string, image: DecorationImage): void;
+      remove(id: string): void;
+    };
     /** A picture lying on an area of the board (setArea), drawn with its H, shown on commit(); over the map and the tokens. */
     boardPicture(id: string, options?: BoardPictureOptions | null): Promise<BoardPicture>;
     /** A picture facing the camera over the whole board's view (fit(), draw in CSS px × scale, commit()). */

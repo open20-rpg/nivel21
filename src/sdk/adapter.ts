@@ -89,6 +89,9 @@ import type {
   TokenDecal,
   TokenDecalDraw,
   TokenDecalOptions,
+  DecorationImage,
+  DecorationPatch,
+  DecorationSpec,
   TokenDragEvent,
   TokenInfo,
   ToolEvent,
@@ -233,6 +236,17 @@ export interface VttAdapter {
   /** Drawn in the VTT's own scene, only on this client. */
   scene: {
     tokenDecal(id: string, options: TokenDecalOptions | null, draw: TokenDecalDraw): Promise<TokenDecal>;
+    /** Shapes on tokens or board points (null: the VTT can't). Only tokens the user sees. */
+    decorations: {
+      create(spec: DecorationSpec): Promise<string | null>;
+      update(handle: string, patch: DecorationPatch): void;
+      remove(handle: string): void;
+    };
+    textures: {
+      create(image: DecorationImage): Promise<string | null>;
+      update(id: string, image: DecorationImage): void;
+      remove(id: string): void;
+    };
     boardPicture(id: string, options: BoardPictureOptions | null): Promise<BoardPicture>;
     screenPicture(id: string, options: ScreenPictureOptions | null): Promise<ScreenPicture>;
   };

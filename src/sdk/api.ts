@@ -318,6 +318,30 @@ export function makeApi(def: FeatureDefinition, scope: Scope, s: Services): Feat
         keepId(`decal:${id}`, () => decal.remove());
         return { redraw: () => decal.redraw(), remove: () => dropId(`decal:${id}`) };
       },
+      decorations: {
+        create: async (spec) => {
+          // Only tokens the user sees (the adapter also hides them with the token).
+          if (spec.tokenId && !(await vtt.tokens.get(spec.tokenId).catch(() => null))) return null;
+          const handle = await vtt.scene.decorations.create(spec);
+          if (handle) keepId(`decoration:${handle}`, () => vtt.scene.decorations.remove(handle));
+          return handle;
+        },
+        update: (handle, patch) => {
+          if (byId.has(`decoration:${handle}`)) vtt.scene.decorations.update(handle, patch);
+        },
+        remove: (handle) => dropId(`decoration:${handle}`),
+      },
+      textures: {
+        create: async (image) => {
+          const id = await vtt.scene.textures.create(image);
+          if (id) keepId(`texture:${id}`, () => vtt.scene.textures.remove(id));
+          return id;
+        },
+        update: (id, image) => {
+          if (byId.has(`texture:${id}`)) vtt.scene.textures.update(id, image);
+        },
+        remove: (id) => dropId(`texture:${id}`),
+      },
       boardPicture: async (id, options) => {
         const picture = await vtt.scene.boardPicture(pid(id), options ?? null);
         keepId(`board-picture:${id}`, () => picture.remove());

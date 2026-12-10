@@ -731,6 +731,50 @@ export interface FrameOptions {
 
 /* ------------------------------- scene ------------------------------- */
 
+/*
+ * Decorations: shapes in the VTT's scene, only on this client, as we proposed
+ * them for Nivel20's extensions API (its decorations, with 3D shapes,
+ * textures and anchors). Sizes and offsets in cells.
+ */
+export type DecorationShape = "plane" | "box" | "cylinder" | "sphere";
+
+export interface DecorationSpec {
+  /** On a token (it follows it and hides with it)… */
+  tokenId?: string;
+  /** …or on a board point. */
+  position?: { x: number; y: number; z: number };
+  shape: DecorationShape;
+  width?: number;
+  length?: number;
+  height?: number;
+  radius?: number;
+  /** From the anchor (y: up). */
+  offset?: { x?: number; y?: number; z?: number };
+  /** Turn around the vertical axis (degrees). */
+  rotation?: number;
+  /** Lean from lying flat towards standing up facing south (degrees, 90: upright). Only in 3D: in 2D everything lies flat. */
+  tilt?: number;
+  /** "token": turns and scales with the token (offset in its axes). */
+  follow?: "position" | "token";
+  /** base: the token's base; top: on its image or 3D piece; front: the ground in front of its piece. */
+  anchor?: "base" | "top" | "front";
+  /** "camera": a plane always facing the camera. */
+  facing?: "world" | "camera";
+  /** A texture's id (scene.textures). */
+  texture?: string | null;
+  color?: string;
+  opacity?: number;
+  /** Lit by the scene's lights (volume reads as an object); else emissive. */
+  lit?: boolean;
+  depthTest?: boolean;
+  /** Only while the token shows flat (2d) or as its 3D piece (3d); both by default. */
+  mode?: "2d" | "3d" | "both";
+}
+
+export type DecorationPatch = Partial<Omit<DecorationSpec, "tokenId" | "shape">>;
+
+export type DecorationImage = HTMLCanvasElement | ImageBitmap;
+
 export interface TokenDecalOptions {
   /** Above other decals of the same token (0–50; 0). */
   order?: number;
