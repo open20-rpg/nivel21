@@ -25,6 +25,56 @@ La barra superior del tablero, `#tabletop-toolbar`:
 - `aria-expanded` de cada pestaña: cuál está abierta.
 - Íconos de los ítems: la fuente Feather de Nivel20 (`ft-<nombre>`).
 
+## API de extensiones (`extensions.ts`)
+
+Una sola sesión de la API v2 (`window.tabletopV2.extensions`, o
+`window.vtt.extensions` en el tablero suelto) con el id `nivel21`, que se
+abre cuando el tablero está listo. El id importa: los datos de sala quedan
+bajo ese nombre.
+
+- Quién es el usuario y quién está conectado (`page.ts`):
+  `context().player` y `players.list()`.
+- La campaña (`page.ts`): `.combat-tracking[data-base-url]`
+  (`/games/<sistema>/campaigns/<id>-<slug>`).
+- Cámara (`camera.ts`): `camera.get()` y `camera.move({ yaw })`. Nivel20
+  guarda el yaw sin normalizar (361,6 después de una vuelta); para
+  enderezar se va al norte más cercano.
+- Tokens (`tokens.ts`): `tokens.list/get/selected`, los eventos
+  `tokens.changed`, `selection.changed` y `token.click` (solo clics nativos
+  en tokens seleccionables), y `restrictions.create({ unselectable })`
+  para que un token no se pueda seleccionar en esta pantalla. Cargar una
+  escena borra las restricciones.
+
+## Datos compartidos de los tokens (`roomdata.ts`)
+
+`tokens.meta` y el personaje de cada token (`characters.linkToken`/
+`forTokens`). La API no deja escribir en los tokens: solo el GM puede
+escribir en los datos de sala (`data.get/set/remove`, `data.changed`), y
+todos los leen.
+
+- Por `instanceId` del token (el del servidor, que no cambia al recargar),
+  repartidos en 4 claves `meta.0`…`meta.3`: cada clave guarda 4 KB como
+  mucho.
+- Viven en la memoria del servidor y se pierden si la sala se cierra o el
+  servidor se reinicia. El navegador del GM guarda una copia de cada clave
+  (`localStorage`, `nivel21:room:<roomId>:<clave>`) y la vuelve a escribir
+  si la sala la perdió.
+- Los lee cualquiera de la sala, vea lo que vea: solo va ahí lo que se le
+  puede decir a un jugador.
+
+## Menú del clic derecho (`contextmenu.ts`)
+
+Nivel20 no tiene menú contextual en el tablero, así que es propio.
+
+- El canvas del tablero, `#application-canvas`: se abre con un clic derecho
+  que no arrastra (Nivel20 gira la cámara arrastrando con el botón
+  derecho) o con un toque largo. El menú del navegador nunca aparece
+  sobre el tablero.
+- Dónde se abrió: `board.tokenAt()` (el token visible bajo el puntero, o
+  ninguno: el mapa) y `board.screenToWorld()`.
+- Seleccionar un personaje (`characters.select`): un clic en su fila del
+  registro de combate, como hace el usuario.
+
 ## Barra de acciones (`bar.ts`)
 
 La API de extensiones (v2) no tiene nada de la barra: es el único parche.

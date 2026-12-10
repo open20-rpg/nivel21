@@ -1,10 +1,35 @@
-/* Nivel20 adapter — camera. */
+/* Nivel20 adapter — camera: the user's own view, through the extensions API. */
 import type { VttAdapter } from "../../sdk/adapter.ts";
-import { notYet } from "../../sdk/implementation.ts";
+import { api, notYet } from "../../sdk/implementation.ts";
+import type { CameraState } from "../../sdk/types.ts";
+import { extensions, type ExtensionCamera } from "./extensions.ts";
+
+/** Nivel20 keeps the yaw as it turns (361.6 after a whole turn and a bit): in (-180, 180]. */
+const normalized = (yaw: number) => {
+  const turn = (((yaw % 360) + 360) % 360) as number;
+  return turn > 180 ? turn - 360 : turn;
+};
+
+/** Less than this off north counts as straight (degrees). */
+const STRAIGHT = 0.5;
+
+const stateOf = (c: ExtensionCamera): CameraState => ({
+  yaw: normalized(c.yaw),
+  orthoHeight: c.orthoHeight,
+  pivot: { x: c.pivotPoint.x, z: c.pivotPoint.z },
+  rotationLocked: false,
+  straight: Math.abs(normalized(c.yaw)) < STRAIGHT,
+});
 
 export const camera: VttAdapter["camera"] = {
-  get: notYet("camera.get"),
-  straighten: notYet("camera.straighten"),
+  get: api(["camera.get()"], async () => stateOf((await extensions()).camera.get())),
+  straighten: api(["camera.get()", "camera.move({ yaw })"], async () => {
+    const sdk = await extensions();
+    // The nearest north, so it turns the short way (Nivel20 tweens from its own yaw).
+    const yaw = sdk.camera.get().yaw;
+    sdk.camera.move({ yaw: yaw - normalized(yaw) });
+    return true;
+  }),
   setRotationLock: notYet("camera.setRotationLock"),
   setPerspective: notYet("camera.setPerspective"),
   centerOn: notYet("camera.centerOn"),

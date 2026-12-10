@@ -19,6 +19,12 @@ Mira todo lo que hace en **[open20.app/nivel21](https://open20.app/nivel21)**.
   tiradas (ataque, daño, curación) calculadas para cada nivel. Agrúpalos por
   conjuro, por nivel o en una pestaña por nivel, y anuncia en el chat los que
   no tienen tirada.
+- **Menú del clic derecho en el tablero**:
+  - _Enderezar cámara_, cuando la cámara está girada.
+  - Para el GM, _Asignar a jugador_: los demás jugadores no pueden
+    seleccionar ese token.
+  - Para el GM, _Asignar a personaje_: un clic en el token selecciona su
+    personaje en el registro de combate.
 
 ## Instalación
 

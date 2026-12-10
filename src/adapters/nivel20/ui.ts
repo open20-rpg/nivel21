@@ -1,5 +1,6 @@
-/* Nivel20 adapter — ui: the "Nivel21" menu (menu.ts); the rest is still pending. */
+/* Nivel20 adapter — ui: the "Nivel21" menu (menu.ts) and the board's context menu (contextmenu.ts); the rest is still pending. */
 import type { VttAdapter } from "../../sdk/adapter.ts";
+import { addContextMenu } from "./contextmenu.ts";
 import { addMenuItem } from "./menu.ts";
 import { notYet, page as viaPage } from "../../sdk/implementation.ts";
 
@@ -19,7 +20,14 @@ export const ui: VttAdapter["ui"] = {
     setActive: notYet("ui.toolbar.setActive"),
   },
   contextMenu: {
-    add: notYet("ui.contextMenu.add"),
+    add: viaPage(
+      [
+        "#application-canvas: clic derecho (sin arrastrar) o toque largo",
+        "board.tokenAt() y board.screenToWorld(): dónde se abrió",
+        "tokens.selected(), camera.get(), context().player.isGameMaster",
+      ],
+      addContextMenu,
+    ),
   },
   region: {
     hide: notYet("ui.region.hide"),
