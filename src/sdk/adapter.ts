@@ -163,7 +163,7 @@ export interface VttAdapter {
 
   ui: {
     /** An entry in the VTT's main menu. */
-    menu: { add(spec: MenuSpec, onClick: () => void): Off };
+    menu: { add(spec: MenuSpec, onClick: () => void): Off; setActive(id: string, active: boolean): void };
     toolbar: {
       add(spec: ToolbarSpec, onClick: (click: ToolbarClick) => void): Off;
       setActive(id: string, active: boolean): void;
@@ -250,7 +250,8 @@ export interface VttAdapter {
   camera: {
     get(): Promise<CameraState | null>;
     straighten(): Promise<boolean>;
-    setRotationLock(locked: boolean): Promise<boolean>;
+    /** Stops the user from turning their camera (mouse, touch) until the Off. */
+    lockRotation(): Off;
     setPerspective(on: boolean): Promise<boolean>;
     centerOn(x: number, z: number, everyone: boolean): Promise<boolean>;
   };

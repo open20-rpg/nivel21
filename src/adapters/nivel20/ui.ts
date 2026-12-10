@@ -1,7 +1,7 @@
 /* Nivel20 adapter — ui: the "Nivel21" menu (menu.ts) and the board's context menu (contextmenu.ts); the rest is still pending. */
 import type { VttAdapter } from "../../sdk/adapter.ts";
 import { addContextMenu } from "./contextmenu.ts";
-import { addMenuItem } from "./menu.ts";
+import { addMenuItem, setMenuActive } from "./menu.ts";
 import { notYet, page as viaPage } from "../../sdk/implementation.ts";
 
 export const ui: VttAdapter["ui"] = {
@@ -14,6 +14,7 @@ export const ui: VttAdapter["ui"] = {
       ],
       addMenuItem,
     ),
+    setActive: viaPage(["aria-pressed del botón, como los interruptores de Nivel20 (Sala › Modo oscuro)"], setMenuActive),
   },
   toolbar: {
     add: notYet("ui.toolbar.add"),

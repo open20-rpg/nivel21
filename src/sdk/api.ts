@@ -210,6 +210,7 @@ export function makeApi(def: FeatureDefinition, scope: Scope, s: Services): Feat
         add: async (spec, onClick) =>
           void keepId(`menu:${pid(spec.id)}`, vtt.ui.menu.add({ ...spec, id: pid(spec.id) }, wrap("menu.onClick", onClick))),
         remove: (id) => dropId(`menu:${pid(id)}`),
+        setActive: (id, active) => vtt.ui.menu.setActive(pid(id), active),
       },
       contextMenu: {
         add: async (spec, onClick) => {
@@ -363,7 +364,11 @@ export function makeApi(def: FeatureDefinition, scope: Scope, s: Services): Feat
     camera: {
       get: () => vtt.camera.get(),
       straighten: () => vtt.camera.straighten(),
-      setRotationLock: (locked) => vtt.camera.setRotationLock(locked),
+      setRotationLock: async (locked) => {
+        if (locked) keepId(`rotation-lock:${owner}`, vtt.camera.lockRotation());
+        else dropId(`rotation-lock:${owner}`);
+        return true;
+      },
       setPerspective: (on) => vtt.camera.setPerspective(on),
       centerOn: (x, z, options) => vtt.camera.centerOn(x, z, !!options?.everyone),
     },

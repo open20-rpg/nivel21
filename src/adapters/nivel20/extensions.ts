@@ -24,6 +24,7 @@ export interface ExtensionsSession {
     get(): ExtensionCamera;
     move(patch: Partial<ExtensionCamera>): void;
     share(options: { view: ExtensionCamera; target?: "others" | "room" }): void;
+    lockRotation(): { release(): void };
   };
   decorations: {
     create(options: Record<string, unknown>): string;

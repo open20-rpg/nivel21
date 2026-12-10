@@ -10,6 +10,9 @@ const normalized = (yaw: number) => {
   return turn > 180 ? turn - 360 : turn;
 };
 
+/** The rotation locks held (the camera turns again when none is). */
+let locks = 0;
+
 /** Less than this off north counts as straight (degrees). */
 const STRAIGHT = 0.5;
 
@@ -17,7 +20,7 @@ const stateOf = (c: ExtensionCamera): CameraState => ({
   yaw: normalized(c.yaw),
   orthoHeight: c.orthoHeight,
   pivot: { x: c.pivotPoint.x, z: c.pivotPoint.z },
-  rotationLocked: false,
+  rotationLocked: locks > 0,
   straight: Math.abs(normalized(c.yaw)) < STRAIGHT,
 });
 
@@ -30,7 +33,20 @@ export const camera: VttAdapter["camera"] = {
     sdk.camera.move({ yaw: yaw - normalized(yaw) });
     return true;
   }),
-  setRotationLock: notYet("camera.setRotationLock"),
+  lockRotation: api(["camera.lockRotation()", "release()"], () => {
+    let lock: { release(): void } | null = null;
+    let released = false;
+    locks++;
+    void extensions().then((sdk) => {
+      if (!released) lock = sdk.camera.lockRotation();
+    });
+    return () => {
+      if (released) return;
+      released = true;
+      locks--;
+      lock?.release();
+    };
+  }),
   setPerspective: notYet("camera.setPerspective"),
   centerOn: api(["camera.get()", "camera.move({ pivotPoint })", "camera.share() (solo el GM)"], async (x, z, everyone) => {
     const sdk = await extensions();

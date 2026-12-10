@@ -6,6 +6,7 @@ import type { FeatureDefinition } from "../sdk/feature.ts";
 import type { SettingsTab } from "../sdk/types.ts";
 import actions from "./bar/actions/index.ts";
 import spells from "./bar/spells/index.ts";
+import cameraLock from "./board/camera-lock/index.ts";
 import centerCameraHere from "./board/center-camera-here/index.ts";
 import dmScreen from "./board/dm-screen/index.ts";
 import notes from "./board/notes/index.ts";
@@ -19,6 +20,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
   actions,
   straightenCamera,
   centerCameraHere,
+  cameraLock,
   assignPlayer,
   assignCharacter,
   aura,

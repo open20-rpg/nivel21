@@ -225,6 +225,8 @@ export interface FeatureApi {
     menu: {
       add(spec: MenuSpec, onClick: () => void): Promise<void>;
       remove(id: string): void;
+      /** A toggle's state (toggle: true in its spec). */
+      setActive(id: string, active: boolean): void;
     };
     contextMenu: {
       add(spec: ContextMenuSpec | DynamicContextMenuSpec, onClick: (click: ContextMenuClickEvent) => void): Promise<void>;
@@ -336,6 +338,7 @@ export interface FeatureApi {
   camera: {
     get(): Promise<CameraState | null>;
     straighten(): Promise<boolean>;
+    /** Stops the user from turning their camera (mouse, touch); false unlocks it (also when the feature stops). */
     setRotationLock(locked: boolean): Promise<boolean>;
     /** This user's camera in perspective (3D) or flat from above (2D); false if the VTT has no such mode. */
     setPerspective(on: boolean): Promise<boolean>;

@@ -472,8 +472,12 @@ export interface ToolbarSpec {
 export interface MenuSpec {
   id: string;
   title: string;
+  /** A name from the toolkit's icon set. */
   icon: string;
   order?: number;
+  /** An on/off item (shown as the VTT shows its own); active: on. */
+  toggle?: boolean;
+  active?: boolean;
 }
 
 /** Named parts of the VTT's page (to hide them or place things by them). */
