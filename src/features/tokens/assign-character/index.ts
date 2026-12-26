@@ -3,15 +3,22 @@
 // creatures). Then a click on the token, by anyone, selects that entry in
 // the tracker, if they see it.
 import { defineFeature } from "../../../sdk/feature.ts";
-import type { ContextMenuAnswer } from "../../../sdk/types.ts";
+import type { CharacterEntry, CharacterRef, ContextMenuAnswer } from "../../../sdk/types.ts";
 
 type Item = NonNullable<ContextMenuAnswer["items"]>[number];
-import type { CharacterRef } from "../../../sdk/types.ts";
 
 const CLEAR = "clear";
 const NONE = "none";
 const keyOf = (ref: CharacterRef) => `${ref.type}-${ref.id}-${ref.index}`;
 const same = (a: CharacterRef | undefined, b: CharacterRef) => !!a && keyOf(a) === keyOf(b);
+
+/** Its name; in a group ("3 x Goblin"), its creature's: "Goblin 2" (the VTT may have numbered it already). */
+export function labelOf(entry: CharacterEntry, entries: CharacterEntry[]): string {
+  if (entry.instanceCount <= 1) return entry.name;
+  const number = entries.filter((e) => e.type === entry.type && e.id === entry.id).indexOf(entry) + 1;
+  const name = entry.name.replace(/^\s*\d+\s*x\s*/i, "");
+  return name.endsWith(` ${number}`) ? name : `${name} ${number}`;
+}
 
 export default defineFeature({
   id: "assign-character",
@@ -43,10 +50,9 @@ export default defineFeature({
           if (!tokenId) return { visible: false };
           const [entries, links] = await Promise.all([api.characters.list(), api.characters.forTokens([tokenId])]);
           const linked = links[tokenId];
-          // A group ("3 x Goblin"): one per creature, numbered.
           const items: Item[] = entries.map((e) => ({
             id: keyOf(e),
-            label: e.instanceCount > 1 ? `${e.name.replace(/^\s*\d+\s*x\s*/i, "")} ${e.index + 1}` : e.name,
+            label: labelOf(e, entries),
             image: e.imageUrl,
             checked: same(linked, e),
           }));

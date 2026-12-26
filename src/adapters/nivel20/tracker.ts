@@ -18,12 +18,18 @@ const BARS = (type: string, id: string) =>
 
 const text = (el: Element | null | undefined) => el?.textContent?.trim() ?? "";
 
-/** The tracker's entry for ref, or null if this user doesn't see it. */
+/**
+ * Which creature of its row a health bar is: Nivel20's own id for it, which
+ * stays when others of the group come or go (its position if it has none).
+ */
+const indexOf = (bar: Element, position: number) => Number(dataOf(bar, "rowIndex") ?? position) || 0;
+
+/** The tracker's entry for ref, or null if this user doesn't see it. Index 0: the first of its row. */
 export function trackerEntry(ref: CharacterRef): CharacterEntry | null {
   const row = document.querySelector(ROW(ref.type, ref.id));
   const bars = [...document.querySelectorAll(BARS(ref.type, ref.id))];
   // Creature groups ("3 x Espía") have a health bar per creature.
-  const bar = bars.find((b) => Number(dataOf(b, "rowIndex") ?? 0) === ref.index) ?? (ref.index === 0 ? bars[0] : undefined);
+  const bar = bars.find((b, i) => indexOf(b, i) === ref.index) ?? (ref.index === 0 ? bars[0] : undefined);
   if (!row || !bar) return null;
   const attribute = (short: string) =>
     text(
@@ -35,7 +41,7 @@ export function trackerEntry(ref: CharacterRef): CharacterEntry | null {
   return entryOf({
     type: ref.type,
     id: ref.id,
-    index: ref.index,
+    index: indexOf(bar, bars.indexOf(bar)),
     data: (dataOf(bar) ?? {}) as Record<string, unknown>,
     name: text(row.querySelector(".char-name")),
     subtitle: [...row.querySelectorAll(".character-desc .text-muted")].map(text).filter(Boolean).join(" "),
@@ -54,9 +60,37 @@ export function trackerEntries(): CharacterEntry[] {
     .map((row) => ({ type: row.dataset.rowType, id: row.dataset.rowId }))
     .filter((r): r is Actor => (r.type === "character" || r.type === "creature") && !!r.id);
   return refs.flatMap(({ type, id }) => {
-    const count = Math.max(document.querySelectorAll(BARS(type, id)).length, 1);
-    return Array.from({ length: count }, (_, index) => trackerEntry({ type, id, index })).filter((e) => e !== null);
+    const bars = [...document.querySelectorAll(BARS(type, id))];
+    return bars.map((bar, i) => trackerEntry({ type, id, index: indexOf(bar, i) })).filter((e) => e !== null);
   });
+}
+
+/** fn() when the tracker changes (HP, rows), at most once per frame; also when Nivel20 draws it again. */
+export function onTrackerChange(fn: () => void): () => void {
+  let queued = 0;
+  const changed = () => {
+    queued ||= requestAnimationFrame(() => {
+      queued = 0;
+      fn();
+    });
+  };
+  const observer = new MutationObserver(changed);
+  let target: Element | null = null;
+  const watch = () => {
+    const now = document.querySelector("#tracking-rows");
+    if (now === target) return;
+    observer.disconnect();
+    target = now;
+    if (now) observer.observe(now, { subtree: true, childList: true, attributes: true, characterData: true });
+    changed();
+  };
+  watch();
+  const timer = setInterval(watch, 1000);
+  return () => {
+    clearInterval(timer);
+    cancelAnimationFrame(queued);
+    observer.disconnect();
+  };
 }
 
 /** Selects its row (as a click on it does), unless it's already the selected one. */

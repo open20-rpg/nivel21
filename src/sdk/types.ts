@@ -113,7 +113,7 @@ export interface Actor {
   id: string;
 }
 
-/** An entry of the combat tracker: an actor and which creature of its group (0-based). */
+/** An entry of the combat tracker: an actor and which creature of its group (the VTT's number for it, not its position). */
 export interface CharacterRef extends Actor {
   index: number;
 }
