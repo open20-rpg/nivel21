@@ -11,7 +11,7 @@ import { spellsOf } from "./formats.ts";
 import { metaOf, writeMeta } from "./roomdata.ts";
 import { sheetOf } from "./sheets.ts";
 import { withRoomData } from "./tokens.ts";
-import { gameSystem, selectRow, trackerEntries, trackerEntry } from "./tracker.ts";
+import { gameSystem, onTrackerChange, selectRow, trackerEntries, trackerEntry } from "./tracker.ts";
 
 // Nivel20's images for each kind of roll (the ones its own bar uses).
 const ROLL_ICONS: Readonly<Record<string, string>> = {
@@ -36,7 +36,7 @@ export const characters: VttAdapter["characters"] = {
   selected: notYet("characters.selected"),
   select: page(["#tracking-rows: un clic en la fila del personaje (.selected: la elegida)"], async (ref) => selectRow(ref)),
   isVisible: notYet("characters.isVisible"),
-  onChange: notYet("characters.onChange"),
+  onChange: page(["#tracking-rows (sus cambios)"], onTrackerChange),
   onInventoryChange: notYet("characters.onInventoryChange"),
   forTokens: api(["tokens.list()", "data.get(): el personaje de cada token, que asignó el GM"], async (tokenIds) => {
     // Nivel20 has its own link (a token made from a character), but the API doesn't give it.
@@ -46,7 +46,8 @@ export const characters: VttAdapter["characters"] = {
       if (tokenIds && !tokenIds.includes(token.id)) continue;
       const ref = linkOf(metaOf(token.instanceId)[LINK]);
       // Only characters the user sees in the tracker.
-      if (ref && trackerEntry(ref)) out[token.id] = ref;
+      const entry = ref && trackerEntry(ref);
+      if (entry) out[token.id] = { type: entry.type, id: entry.id, index: entry.index };
     }
     return out;
   }),

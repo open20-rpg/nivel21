@@ -316,6 +316,16 @@ export function makeApi(def: FeatureDefinition, scope: Scope, s: Services): Feat
           return !!off;
         },
         detach: (id, attachmentId) => dropId(`attach:${id}:${attachmentId}`),
+        badge: (id) => {
+          const host = document.createElement("div");
+          const root = themedRoot(host);
+          const off = vtt.tokens.local.badge(id, host);
+          const remove = keepId(`badge:${id}`, () => {
+            off();
+            forgetRoot(host);
+          });
+          return { root, remove };
+        },
         hideWhenCondition: (name) =>
           name ? void keepId(`hide:${owner}`, vtt.tokens.local.hideWhenCondition(name)) : dropId(`hide:${owner}`),
       },

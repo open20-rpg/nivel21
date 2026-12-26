@@ -214,6 +214,8 @@ export interface VttAdapter {
       setSelectable(id: string, selectable: boolean): Off;
       setDepth(id: string, layer: number): Promise<Off | null>;
       attach(id: string, attachmentId: string, spec: TokenAttachment): Promise<Off | null>;
+      /** `host` over the token's bottom edge while it's seen; --token-width: how wide the token looks (px). */
+      badge(id: string, host: HTMLElement): Off;
       /** Tokens of characters with that condition hidden; the feature never learns which. */
       hideWhenCondition(name: string): Off;
     };

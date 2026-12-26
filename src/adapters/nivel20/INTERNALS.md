@@ -52,6 +52,13 @@ bajo ese nombre.
   para que un token no se pueda seleccionar en esta pantalla. Cargar una
   escena borra las restricciones.
 
+## Vida en los tokens (`badges.ts`)
+
+`tokens.local.badge`: un elemento propio sobre el borde de abajo del token,
+en una capa justo después de `#application-canvas` (debajo de la barra de
+Nivel20). Dónde va sale de `tokens.get()` y `board.worldToScreen()`; se
+recalcula solo cuando se mueven la cámara o el token.
+
 ## Datos compartidos de los tokens (`roomdata.ts`)
 
 `tokens.meta` y el personaje de cada token (`characters.linkToken`/
@@ -136,8 +143,9 @@ La API de extensiones (v2) no tiene nada de la barra: es el único parche.
 [data-row-id]` (`.char-name`, `.character-desc .text-muted`,
   `.char-details img`, el enlace a la hoja, `.character-attr .mod-box` para
   la CA, `.char-initiative-value`) y su `.progress.health-bar` con los datos
-  de jQuery: `currentHp`, `maxHp`, `tempHp`, `rowIndex` (en grupos de
-  criaturas, una por criatura), `resources.pools` (`id`, `name`, `category`
+  de jQuery: `currentHp`, `maxHp`, `tempHp`, `rowIndex` (en las criaturas,
+  un id propio de cada una, no su posición: un grupo tiene una barra por
+  criatura), `resources.pools` (`id`, `name`, `category`
   — `spell_slots`, `pact_spell_slots`, `manual`… —, `max_value`, `spent`,
   `icon_url`) y `status` (`resources.pools` con lo gastado, `conditions`,
   `notes`, `casting_spells`, `affected_spells`). La clase `editable`: si el

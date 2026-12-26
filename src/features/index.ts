@@ -15,6 +15,7 @@ import straightenCamera from "./board/straighten-camera/index.ts";
 import assignCharacter from "./tokens/assign-character/index.ts";
 import assignPlayer from "./tokens/assign-player/index.ts";
 import aura from "./tokens/aura/index.ts";
+import healthBar from "./tokens/health-bar/index.ts";
 
 export const FEATURES: readonly FeatureDefinition[] = [
   spells,
@@ -25,6 +26,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
   cameraMode,
   assignPlayer,
   assignCharacter,
+  healthBar,
   aura,
   notes,
   dmScreen,

@@ -300,6 +300,12 @@ export interface FeatureApi {
       setDepth(id: string, layer: number): Promise<boolean>;
       attach(id: string, attachmentId: string, spec: TokenAttachment): Promise<boolean>;
       detach(id: string, attachmentId: string): void;
+      /**
+       * A small themed root over the token's bottom edge, that follows it
+       * while it's seen (clicks go through). --token-width: how wide the
+       * token looks, in px.
+       */
+      badge(id: string): { root: ShadowRoot; remove(): void };
       /** Tokens of characters with that condition hidden (translucent for whoever sees the character); the feature never learns which. null: stop. */
       hideWhenCondition(name: string | null): void;
     };

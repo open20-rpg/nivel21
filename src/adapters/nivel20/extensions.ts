@@ -18,6 +18,7 @@ export interface ExtensionsSession {
   measurements: { config(): ExtensionMeasurementConfig };
   board: {
     tokenAt(point: { x: number; y: number }): string | null;
+    worldToScreen(point: { x: number; y: number; z: number }): { x: number; y: number; behindCamera: boolean } | null;
     screenToWorld(point: { x: number; y: number }, planeY?: number): { x: number; y: number; z: number } | null;
   };
   camera: {

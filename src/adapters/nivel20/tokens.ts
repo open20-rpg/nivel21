@@ -6,6 +6,7 @@
 import type { VttAdapter } from "../../sdk/adapter.ts";
 import { api, notYet } from "../../sdk/implementation.ts";
 import type { TokenChange, TokenInfo } from "../../sdk/types.ts";
+import { addBadge } from "./badges.ts";
 import { extensions, type ExtensionsSession, type ExtensionToken } from "./extensions.ts";
 import { loadRoomData, metaOf, onMetaChange, writeMeta } from "./roomdata.ts";
 
@@ -127,6 +128,9 @@ export const tokens: VttAdapter["tokens"] = {
     }),
     setDepth: notYet("tokens.local.setDepth"),
     attach: notYet("tokens.local.attach"),
+    badge: api(["tokens.get()", "board.worldToScreen()", "#application-canvas (la capa va justo encima)"], (id, host) =>
+      whenOpen((sdk) => addBadge(sdk, id, host)),
+    ),
     hideWhenCondition: notYet("tokens.local.hideWhenCondition"),
   },
 };
