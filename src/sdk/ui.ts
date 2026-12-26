@@ -56,9 +56,14 @@ export function forgetRoot(host: HTMLElement): void {
   hosts.delete(host);
 }
 
-/** A fixed layer on top of the page, with its themed root. */
+/** The highest layer's z-index: each new one (or a panel brought back) goes above the rest. */
+let top = 13000;
+const raise = (host: HTMLElement) => void (host.style.zIndex = String(++top));
+
+/** A fixed layer on top of the page and of every other layer, with its themed root. */
 function layer(css: string): { host: HTMLElement; root: ShadowRoot; remove(): void } {
-  const host = h("div", { class: "n21-layer", style: "position:fixed;inset:0;z-index:13000;pointer-events:none" });
+  const host = h("div", { class: "n21-layer", style: "position:fixed;inset:0;pointer-events:none" });
+  raise(host);
   document.body.append(host);
   const root = themedRoot(host, css);
   return {
@@ -171,21 +176,25 @@ header button { all: unset; cursor: pointer; display: grid; place-items: center;
 header button:hover { background: var(--o20-surface-2); }
 .body { flex: 1; overflow: auto; }`;
 
-const panels = new Map<string, Panel>();
-let top = 13000;
+const panels = new Map<string, { panel: Panel; host: HTMLElement }>();
 
 /** A floating window; its content is a themed root of its own. Opening an open id brings it back (created: false). */
 export function openPanel(options: PanelOptions): Panel {
   const open = panels.get(options.id);
-  if (open) return { ...open, created: false };
+  if (open) {
+    raise(open.host);
+    return { ...open.panel, created: false };
+  }
   const { host, root, remove } = layer(WINDOW_CSS);
-  host.style.zIndex = String(++top);
   const closedSubs = new Set<() => void>();
   const resizedSubs = new Set<(size: { width: number; height: number }) => void>();
   const body = h("div", { class: "body" });
   const close = () => {
-    if (!panels.has(options.id)) return;
+    // Only this one: another with its id may be open by now.
+    if (panels.get(options.id)?.panel !== panel) return;
     panels.delete(options.id);
+    observer.disconnect();
+    forgetRoot(body);
     remove();
     for (const fn of closedSubs) fn();
   };
@@ -203,15 +212,16 @@ export function openPanel(options: PanelOptions): Panel {
     {
       class: `window${options.resize === false ? "" : " resizable"}`,
       style: { width: `${width}px`, height: `${height}px`, left: `${Math.max(8, innerWidth / 2 - width / 2)}px`, top: "80px" },
-      onPointerdown: () => (host.style.zIndex = String(++top)),
+      onPointerdown: () => raise(host),
     },
     header,
     body,
   );
   draggable(header, win);
-  new ResizeObserver(() => {
+  const observer = new ResizeObserver(() => {
     for (const fn of resizedSubs) fn({ width: win.offsetWidth, height: win.offsetHeight });
-  }).observe(win);
+  });
+  observer.observe(win);
   root.append(win);
   const panel: Panel = {
     id: options.id,
@@ -225,11 +235,11 @@ export function openPanel(options: PanelOptions): Panel {
     onClosed: (fn) => (closedSubs.add(fn), () => void closedSubs.delete(fn)),
     onResized: (fn) => (resizedSubs.add(fn), () => void resizedSubs.delete(fn)),
   };
-  panels.set(options.id, panel);
+  panels.set(options.id, { panel, host });
   return panel;
 }
 
-export const closePanel = (id: string): void => panels.get(id)?.close();
+export const closePanel = (id: string): void => panels.get(id)?.panel.close();
 
 function draggable(handle: HTMLElement, target: HTMLElement) {
   handle.addEventListener("pointerdown", (down) => {
